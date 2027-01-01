@@ -17,7 +17,15 @@ class WidgetRepository(
     private val store: KeyValueStore,
     private val client: SummaryClient = SummaryClient(),
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Where to send requests now; by default the saved server. May block. */
+    connect: (() -> ServerConfig?)? = null,
+    /** Whether there is somewhere to read from, without starting anything. */
+    configured: (() -> Boolean)? = null,
 ) {
+    private val connect: () -> ServerConfig? = connect ?: ::config
+    private val configured: () -> Boolean = configured ?: { config() != null }
+
+    /** The saved server: its address and token as typed on the setup screen. */
     fun config(): ServerConfig? {
         val url = store.get(KEY_URL) ?: return null
         val token = store.get(KEY_TOKEN) ?: return null
@@ -40,12 +48,15 @@ class WidgetRepository(
         store.put(changes)
     }
 
+    /** Drops the kept summary, as when the app starts reading from somewhere else. */
+    fun forgetSummary() = store.put(mapOf(KEY_SUMMARY to null, KEY_FETCHED_AT to null, KEY_PROBLEM to null))
+
     /** Asks the server and records the outcome; null when not set up. */
     fun refresh(): FetchResult? {
-        val config = config() ?: return null
+        val config = connect() ?: return null
         val result = client.fetch(config)
         // The settings may have changed while the request was out.
-        if (config() != config) return result
+        if (connect() != config) return result
         when (result) {
             is FetchResult.Ok -> store.put(
                 mapOf(KEY_SUMMARY to result.body, KEY_FETCHED_AT to clock().toString(), KEY_PROBLEM to null),
@@ -65,7 +76,7 @@ class WidgetRepository(
         }
         val problem = store.get(KEY_PROBLEM)?.let { name -> Problem.entries.firstOrNull { it.name == name } }
         return WidgetState.select(
-            configured = config() != null,
+            configured = configured(),
             cached = cached,
             fetchedAtMillis = store.get(KEY_FETCHED_AT)?.toLongOrNull(),
             problem = problem,

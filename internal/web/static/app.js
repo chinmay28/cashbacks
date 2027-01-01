@@ -595,7 +595,10 @@ async function catalogView() {
   } });
   const exportIt = async () => {
     try {
-      const blob = new Blob([JSON.stringify(await get("/catalog"), null, 2)], { type: "application/json" });
+      const text = JSON.stringify(await get("/catalog"), null, 2);
+      // A web view cannot download a blob; the app saves the file instead.
+      if (native) return native.saveFile("cashbacks-catalog.json", text);
+      const blob = new Blob([text], { type: "application/json" });
       const a = h("a", { href: URL.createObjectURL(blob), download: "cashbacks-catalog.json" });
       a.click();
       URL.revokeObjectURL(a.href);
@@ -732,7 +735,7 @@ async function placesView() {
   const [places, merchants] = await Promise.all([get("/places"), get("/merchants")]);
   const merchantOf = byId(merchants);
   return [h("h1", {}, "Places"),
-    h("p", { class: "muted" }, "When a phone automation posts your position to /api/v1/location near one of these, the server sends the best card for that store, once a day per place. The position is not stored."),
+    h("p", { class: "muted" }, "The Android app watches for these places on the phone and, on reaching one, tells you the best card for that store, once a day per place. Switch that on in the app's settings; the phone's position never leaves it. Without the app, a phone automation can post a position to /api/v1/location instead, and the server pushes the same advice. The position is not stored."),
     places.length ? places.map((p) => h("div", { class: "card row" },
       h("div", { class: "grow" }, h("div", { class: "title" }, p.label || merchantOf[p.merchant]?.name),
         h("div", { class: "muted" }, `${merchantOf[p.merchant]?.name} · ${(p.lat_e6 / 1e6).toFixed(5)}, ${(p.lon_e6 / 1e6).toFixed(5)} · within ${p.radius_m} m`)),

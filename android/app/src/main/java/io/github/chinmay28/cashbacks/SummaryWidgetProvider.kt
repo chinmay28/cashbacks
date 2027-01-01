@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -65,6 +64,12 @@ class SummaryWidgetProvider : AppWidgetProvider() {
         private const val FULL_MIN_HEIGHT_DP = 100
 
         /** Redraws every widget from what is stored. */
+        /** After the app starts reading from somewhere else: the hourly refresh follows, if a widget is placed. */
+        fun reschedule(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            if (allIds(context, manager).isNotEmpty()) RefreshWorker.schedulePeriodic(context)
+        }
+
         fun redrawAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             draw(context, manager, allIds(context, manager), refreshing = false)
@@ -75,22 +80,19 @@ class SummaryWidgetProvider : AppWidgetProvider() {
 
         private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray, refreshing: Boolean) {
             if (ids.isEmpty()) return
-            val repository = WidgetRepository(PrefsStore(context))
-            val config = repository.config()
+            val connection = Connection(context)
+            val repository = connection.repository()
+            val configured = connection.configured()
             val lines = WidgetText.render(
                 repository.state(),
                 Instant.now(),
                 ZoneId.systemDefault(),
                 DateFormat.is24HourFormat(context),
-            ).let { if (refreshing && config != null) it.copy(status = context.getString(R.string.widget_refreshing)) else it }
+            ).let { if (refreshing && configured) it.copy(status = context.getString(R.string.widget_refreshing)) else it }
 
-            // A tap opens the dashboard (the server's root page) in the
-            // browser, or this app's setup screen until there is a server.
-            val open = if (config != null) {
-                Intent(Intent.ACTION_VIEW, Uri.parse(config.dashboardUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            } else {
-                Intent(context, SetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            // A tap opens the app, which shows the dashboard, or its first
+            // screen until it has somewhere to read from.
+            val open = MainActivity.intent(context)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val openTap = PendingIntent.getActivity(context, 0, open, flags)
             val refreshTap = PendingIntent.getBroadcast(

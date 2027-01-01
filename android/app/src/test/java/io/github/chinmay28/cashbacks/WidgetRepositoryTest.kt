@@ -19,7 +19,7 @@ class WidgetRepositoryTest {
     private val server = FakeServer()
     private val store = MemoryStore()
     private var now = at("2027-01-10T14:05:00")
-    private val repository = WidgetRepository(store, SummaryClient(timeoutMillis = 2_000)) { now.toEpochMilli() }
+    private val repository = WidgetRepository(store, SummaryClient(timeoutMillis = 2_000), clock = { now.toEpochMilli() })
 
     @After
     fun stop() = server.close()
@@ -180,5 +180,39 @@ class WidgetRepositoryTest {
         store.put(mapOf("server_url" to "ftp://nope"))
         assertNull(repository.config())
         assertEquals(WidgetState.NotSetUp, repository.state())
+    }
+
+    /** On the phone there is no saved server: the engine is what answers. */
+    @Test
+    fun readingFromSomewhereOtherThanTheSavedServer() {
+        server.reply = Reply(200, FakeServer.SUMMARY)
+        var engine: ServerConfig? = config(token = "the-launch-secret")
+        val onPhone = WidgetRepository(
+            store,
+            SummaryClient(timeoutMillis = 2_000),
+            clock = { now.toEpochMilli() },
+            connect = { engine },
+            configured = { true },
+        )
+        assertNull(onPhone.config())
+        assertEquals(WidgetState.NoData(null), onPhone.state())
+        assertTrue(onPhone.refresh() is FetchResult.Ok)
+        assertEquals("Bearer the-launch-secret", server.requests.last().headers["authorization"])
+        assertTrue(onPhone.state() is WidgetState.Data)
+
+        // The engine could not start: nothing to ask, and the numbers stay.
+        engine = null
+        assertNull(onPhone.refresh())
+        assertTrue(onPhone.state() is WidgetState.Data)
+    }
+
+    @Test
+    fun forgettingTheSummaryKeepsTheServer() {
+        server.reply = Reply(200, FakeServer.SUMMARY)
+        repository.saveConfig(config())
+        repository.refresh()
+        repository.forgetSummary()
+        assertEquals(config(), repository.config())
+        assertEquals(WidgetState.NoData(null), repository.state())
     }
 }

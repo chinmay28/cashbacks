@@ -6,3 +6,5 @@ local.properties
 *.aab
 *.keystore
 *.jks
+# The Go engine, built by scripts/build-android.sh
+app/src/main/jniLibs/

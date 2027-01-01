@@ -32,7 +32,6 @@ class ArrivalReceiver : BroadcastReceiver() {
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        val store = PrefsStore(context)
-        if (Arrivals(store, WidgetRepository(store)::config).enabled) PlacesWorker.schedule(context)
+        if (Connection(context).arrivals().enabled) PlacesWorker.schedule(context)
     }
 }

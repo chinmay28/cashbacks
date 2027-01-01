@@ -1,0 +1,34 @@
+# Changelog
+
+Releases are `vYEAR.MONTH.PATCH`, a calendar version taken from the commit:
+YEAR.MONTH is the month it was committed (UTC) and PATCH is the repository's
+commit count, so `v2027.1.42` is commit 42, made in January 2027. See
+[`internal/version/version.go`](./internal/version/version.go) and
+[`scripts/version.sh`](./scripts/version.sh).
+
+Each section below is the body of the corresponding GitHub release;
+[`.github/workflows/release.yml`](./.github/workflows/release.yml) reads it
+straight out of this file. The heading is also the gate: a commit on `main`
+whose version has a section here is released as that version, and any other
+push to `main` is not a release. A `v*` tag (or a `release/v*` branch) works
+too. A heading must name the tag exactly: the workflow refuses to publish a
+tag that is not the version its commit builds, or one this file does not name.
+
+To cut a release, rename the section below to the version the release commit
+will build (`scripts/version.sh` prints the current one; the commit that
+renames the heading is one more).
+
+## Unreleased
+
+Nothing has been released yet. What a first release will carry:
+
+- **The server** (`cashbacksd-linux-arm64`, `cashbacksd-linux-amd64`, a
+  `.sha256` beside each): offers, credits, card advice with stacking, and
+  proof of payoff, with the dashboard embedded. Install or upgrade it with
+  `scripts/quickstart.sh`.
+- **The dashboard as an app**: installable from a browser over https, with a
+  shell that opens offline. The API is never cached.
+- **The Android app** (`cashbacks-android.apk`): the same dashboard, running
+  on the phone itself or connected to a server, with the home-screen widget
+  and arrival alerts that name the card to use at a saved store.
+- **The browser extension** is built from source (`extension/`).
