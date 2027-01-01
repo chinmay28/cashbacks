@@ -59,8 +59,11 @@ case "$n_dn" in
   *"Android Debug"*) bad "signed with a debug key. Every machine has its own, so no later build will install over this one. Set CASHBACKS_KEYSTORE (see android/README.md)." ;;
 esac
 if [ -f "$pin" ]; then
-  want="$(grep -v '^#' "$pin" | tr -d '[:space:]')"
-  [ "$n_cert" = "$want" ] || bad "the certificate is not the one pinned in android/release-cert.sha256 ($want). An APK signed with another key will not install over earlier releases."
+  want="$(grep -v '^#' "$pin" | tr -d '[:space:]' || true)"
+  if [ -z "$want" ]; then
+    bad "android/release-cert.sha256 is empty; it should hold the release certificate's SHA-256"
+  fi
+  [ -z "$want" ] || [ "$n_cert" = "$want" ] || bad "the certificate is not the one pinned in android/release-cert.sha256 ($want). An APK signed with another key will not install over earlier releases."
 else
   echo "  note: no android/release-cert.sha256 yet. To pin this key: echo $n_cert > android/release-cert.sha256"
 fi

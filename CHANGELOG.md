@@ -30,5 +30,7 @@ Nothing has been released yet. What a first release will carry:
   shell that opens offline. The API is never cached.
 - **The Android app** (`cashbacks-android.apk`): the same dashboard, running
   on the phone itself or connected to a server, with the home-screen widget
-  and arrival alerts that name the card to use at a saved store.
+  and arrival alerts that name the card to use at a saved store. Later
+  releases install over it and keep its data; the release workflow checks
+  each APK against the one before it and publishes none it cannot vouch for.
 - **The browser extension** is built from source (`extension/`).
