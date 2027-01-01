@@ -18,9 +18,9 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
-## Unreleased
+## v2027.1.17
 
-Nothing has been released yet. What a first release will carry:
+The first release.
 
 - **The server** (`cashbacksd-linux-arm64`, `cashbacksd-linux-amd64`, a
   `.sha256` beside each): offers, credits, card advice with stacking, and
