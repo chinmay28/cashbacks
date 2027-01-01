@@ -18,6 +18,15 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.19
+
+- **The Android app is attached** (`cashbacks-android.apk`, with its
+  `.sha256`). v2027.1.18 was published without it: the check that vouches
+  for an APK could not read the signing certificate from the build tools on
+  the release runner and refused it. The check now reads either form the
+  tools print, and says so when it cannot read one.
+- The server binaries are the same as v2027.1.18's apart from the version.
+
 ## v2027.1.18
 
 The first release.
