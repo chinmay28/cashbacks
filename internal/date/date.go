@@ -88,3 +88,28 @@ func (d *Date) UnmarshalText(b []byte) error {
 func (d Date) time() time.Time {
 	return time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC)
 }
+
+// DaysIn returns the number of days in a month of a year.
+func DaysIn(y int, m time.Month) int {
+	return time.Date(y, m+1, 0, 0, 0, 0, 0, time.UTC).Day()
+}
+
+// AddMonths returns the date n months after d, on the same day of the month.
+// Where the month is too short the day is the month's last: one month after
+// 31 January is 28 or 29 February. n may be negative.
+//
+// To step through months from an anchor, add k months to the anchor each
+// time. Adding one month to the previous result would lose the anchor's day
+// after the first short month.
+func (d Date) AddMonths(n int) Date {
+	first := time.Date(d.Year, d.Month+time.Month(n), 1, 0, 0, 0, 0, time.UTC)
+	y, m, _ := first.Date()
+	day := d.Day
+	if last := DaysIn(y, m); day > last {
+		day = last
+	}
+	return Date{Year: y, Month: m, Day: day}
+}
+
+// Compare returns -1, 0 or 1 as d is before, equal to or after e.
+func (d Date) Compare(e Date) int { return d.time().Compare(e.time()) }

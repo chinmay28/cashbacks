@@ -8,6 +8,7 @@ package queue
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/chinmay28/cashbacks/internal/card"
 	"github.com/chinmay28/cashbacks/internal/date"
@@ -33,6 +34,9 @@ const (
 
 	// Phase 3.
 	KindDeal Kind = "deal" // a stacking deal with an end date
+
+	// Phase 4.
+	KindUnposted Kind = "unposted" // an expected credit that has not posted in time
 )
 
 // Item is one thing to act on before a date.
@@ -65,4 +69,37 @@ type Source interface {
 	// Items returns what is open as of today. It returns every open item
 	// and leaves ranking, floors and alert rules to the caller.
 	Items(ctx context.Context, today date.Date) ([]Item, error)
+}
+
+// Sources is several sources read as one.
+type Sources []Source
+
+// Items returns the items of every source, in source order. It stops at the
+// first source that fails and says which one it was.
+func (ss Sources) Items(ctx context.Context, today date.Date) ([]Item, error) {
+	var all []Item
+	for i, s := range ss {
+		items, err := s.Items(ctx, today)
+		if err != nil {
+			return nil, fmt.Errorf("queue: source %d (%T): %w", i, s, err)
+		}
+		all = append(all, items...)
+	}
+	return all, nil
+}
+
+// Horizon keeps the ranked items whose safe-by date falls within days of
+// today. An item that does not lapse is kept only when days is zero or less,
+// which means no limit.
+func Horizon(ranked []Ranked, days int) []Ranked {
+	if days <= 0 {
+		return ranked
+	}
+	out := make([]Ranked, 0, len(ranked))
+	for _, r := range ranked {
+		if !r.Deadline.IsZero() && r.DaysLeft <= days {
+			out = append(out, r)
+		}
+	}
+	return out
 }

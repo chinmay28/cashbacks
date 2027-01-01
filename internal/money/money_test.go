@@ -46,3 +46,20 @@ func TestBasisPointsOf(t *testing.T) {
 		})
 	}
 }
+
+func TestParse(t *testing.T) {
+	good := map[string]Cents{
+		"15": 1500, "15.5": 1550, "15.05": 1505, "$1,234.56": 123456, " 0.99 ": 99,
+		"-0.05": -5, "-$3": -300, ".5": 50, "7.": 700, "0": 0,
+	}
+	for in, want := range good {
+		if got, err := Parse(in); err != nil || got != want {
+			t.Errorf("Parse(%q) = %d, %v; want %d", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"", "$", "abc", "1.234", "1.2.3", "--1", "1e3", "12 34", "99999999999999999999"} {
+		if _, err := Parse(in); err == nil {
+			t.Errorf("Parse(%q) succeeded", in)
+		}
+	}
+}
