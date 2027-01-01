@@ -3,6 +3,10 @@
 // the browser: the API token, in localStorage.
 
 const TOKEN_KEY = "cashbacks.token";
+// Inside the Android app the token comes from the app, which holds it (or
+// makes one for the server it runs on the phone); nothing is typed here.
+const native = window.CashbacksNative || null;
+const token = () => (native ? native.token() : localStorage.getItem(TOKEN_KEY)) || "";
 const main = document.getElementById("main");
 
 // ---------- small helpers ----------
@@ -64,7 +68,7 @@ class ApiError extends Error {
 }
 
 async function api(method, path, body, contentType) {
-  const headers = { Authorization: "Bearer " + (localStorage.getItem(TOKEN_KEY) || "") };
+  const headers = { Authorization: "Bearer " + token() };
   let payload;
   if (body !== undefined) {
     headers["Content-Type"] = contentType || "application/json";
@@ -784,8 +788,11 @@ async function settingsView() {
     }, "Saved");
   } }, fields.map(fieldNode), h("div", { class: "actions" }, h("button", { class: "btn btn--primary", type: "submit" }, "Save")));
   return [h("h1", {}, "Settings"), form,
-    ...section("This browser", h("p", { class: "muted" }, "The API token is kept in this browser only."),
-      h("div", { class: "actions" }, button("Forget the token", () => { localStorage.removeItem(TOKEN_KEY); render(); }, "btn--danger")))];
+    ...(native
+      ? section("This phone", h("p", { class: "muted" }, "Where the app keeps its data, the home-screen widget and arrival alerts."),
+        h("div", { class: "actions" }, button("App settings", () => native.openSetup())))
+      : section("This browser", h("p", { class: "muted" }, "The API token is kept in this browser only."),
+        h("div", { class: "actions" }, button("Forget the token", () => { localStorage.removeItem(TOKEN_KEY); render(); }, "btn--danger"))))];
 }
 
 // ---------- shell ----------
@@ -813,7 +820,7 @@ let refused = false;
 async function render() {
   const [name = "queue", sub] = location.hash.replace(/^#\/?/, "").split("/");
   const route = routes.find((r) => r[0] === name) || routes[0];
-  const signedIn = !!localStorage.getItem(TOKEN_KEY);
+  const signedIn = !!token();
   const tabs = document.getElementById("tabs");
   tabs.hidden = !signedIn;
   tabs.replaceChildren(...routes.map(([id, label]) => h("a", { href: `#/${id}`, "aria-current": id === route[0] ? "page" : null }, label)));
@@ -828,7 +835,7 @@ async function render() {
     try {
       nodes = await route[2](sub);
     } catch (err) {
-      if (err.status === 401) {
+      if (err.status === 401 && !native) {
         localStorage.removeItem(TOKEN_KEY);
         refused = true;
         return render();
@@ -840,6 +847,22 @@ async function render() {
   main.replaceChildren(...[nodes].flat(Infinity).filter((n) => n != null && n !== false));
   window.scrollTo(0, scroll);
 }
+
+// The developer badge: full screen until its three-second animation ends,
+// or until it is tapped.
+const flash = document.getElementById("dev-flash");
+document.getElementById("dev").addEventListener("click", () => { flash.hidden = false; });
+flash.addEventListener("click", () => { flash.hidden = true; });
+flash.addEventListener("animationend", (e) => { if (e.target === flash) flash.hidden = true; });
+
+// The version, which the server reports without a token.
+fetch("/api/v1/health").then((r) => r.json()).then((health) => {
+  document.getElementById("foot").textContent = `Cashbacks ${health.version || ""}`.trim();
+}).catch(() => {});
+
+// Installable, and the shell opens offline. Browsers offer service workers
+// on https and localhost only; the Android app needs none.
+if ("serviceWorker" in navigator && !native) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
 render();

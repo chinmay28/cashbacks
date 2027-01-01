@@ -1,6 +1,8 @@
 // Package web holds the dashboard: a small client-side app of plain HTML,
 // CSS and JavaScript, embedded in the server binary. It needs no build step
-// and loads nothing from any other host.
+// and loads nothing from any other host. It is installable as a PWA: a web
+// manifest, raster icons, and a service worker that keeps the shell for
+// offline and never touches the API.
 package web
 
 import (
@@ -35,6 +37,10 @@ func Handler() http.Handler {
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		if name == "" {
 			name = "index.html"
+		}
+		if name == "manifest.webmanifest" {
+			// Go's type table does not know the extension.
+			h.Set("Content-Type", "application/manifest+json")
 		}
 		if f, err := static.Open(name); err != nil {
 			r = r.Clone(r.Context())

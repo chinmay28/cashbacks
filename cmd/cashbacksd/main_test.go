@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"github.com/chinmay28/cashbacks/internal/version"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,7 +15,7 @@ func env(m map[string]string) func(string) string { return func(k string) string
 
 func TestVersionAndUsage(t *testing.T) {
 	var out bytes.Buffer
-	if err := run(context.Background(), []string{"version"}, env(nil), &out, io.Discard); err != nil || strings.TrimSpace(out.String()) != version {
+	if err := run(context.Background(), []string{"version"}, env(nil), &out, io.Discard); err != nil || strings.TrimSpace(out.String()) != version.String() {
 		t.Fatalf("version = %q, %v", out.String(), err)
 	}
 	for _, args := range [][]string{nil, {"dance"}} {

@@ -5,16 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#4ecdc4">
+<meta name="description" content="Card offers, credits and deals: what is worth doing before it lapses.">
 <title>Cashbacks</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#/queue"><img src="icon.svg" alt="" width="24" height="24">Cashbacks</a>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <!-- Developer credit: quiet until hovered; a tap shows the badge full screen. -->
+  <button type="button" class="dev" id="dev" title="Built by CM Hegday · 0x434d" aria-label="Show the developer badge">
+    <img class="dev__logo" src="dev-badge.png" alt="" width="36" height="36">
+  </button>
 </header>
 <main id="main" class="page" tabindex="-1"></main>
+<footer class="foot" id="foot"></footer>
+<!-- Outside the header: its backdrop filter would trap a fixed overlay. -->
+<div class="dev-flash" id="dev-flash" hidden>
+  <div class="dev-flash__lockup">
+    <img class="dev-flash__logo" src="dev-badge-full.png" alt="Built by CM Hegday, 0x434d" width="512" height="512" loading="lazy">
+    <span class="dev-flash__handle">github.com/chinmay28</span>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p class="page">The dashboard needs JavaScript. It loads nothing from any other site.</p></noscript>
 <script type="module" src="app.js"></script>
