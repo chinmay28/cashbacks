@@ -31,7 +31,8 @@ type Use struct {
 	ID   string  `json:"id"`
 	Rule string  `json:"rule"`
 	Card card.ID `json:"card"`
-	// WindowStart is the first day of the window, which identifies it.
+	// WindowStart is the first day of the window the use was recorded
+	// against. A use counts in whichever window holds UsedOn.
 	WindowStart date.Date   `json:"window_start"`
 	Amount      money.Cents `json:"amount_cents"`
 	UsedOn      date.Date   `json:"used_on"`
@@ -87,11 +88,16 @@ func ruleFromRow(r sqlite.Row) Rule {
 		Amount: money.Cents(r.Int("amount_cents")), Cycle: Cycle(r.Str("cycle")), EveryN: int(r.Int("every_n")),
 		Basis: Basis(r.Str("basis")), Enrollment: r.Bool("enrollment"), Qualifies: r.Str("qualifies"),
 		Merchant: merchant.ID(r.Str("merchant_id")), Category: r.Str("category"), SafeDays: int(r.Int("safe_days")),
+		StatementText: r.Str("statement_text"),
 	}
 }
 
 // Rules returns every rule by product and name.
 func (s *Store) Rules() ([]Rule, error) { return rules(s.db) }
+
+// Rules returns every rule by product and name, read from any storage: a
+// database or a transaction the caller holds.
+func Rules(st sqlite.Storage) ([]Rule, error) { return rules(st) }
 
 func rules(st sqlite.Storage) ([]Rule, error) {
 	rows, err := st.Query(`SELECT * FROM credit_rules ORDER BY product COLLATE NOCASE, name COLLATE NOCASE`)
@@ -105,6 +111,7 @@ func rules(st sqlite.Storage) ([]Rule, error) {
 func (r *Rule) normalize() error {
 	r.Product, r.Name = strings.TrimSpace(r.Product), strings.TrimSpace(r.Name)
 	r.Category = strings.ToLower(strings.TrimSpace(r.Category))
+	r.StatementText = strings.Join(strings.Fields(r.StatementText), " ")
 	if r.EveryN < 1 || r.Cycle != EveryNYears {
 		r.EveryN = 1
 	}
@@ -155,10 +162,11 @@ func saveRule(tx sqlite.Storage, r Rule) (Rule, error) {
 	if r.ID == "" {
 		r.ID = ids.New()
 		return r, tx.Exec(`INSERT INTO credit_rules
-			(id, product, name, amount_cents, cycle, every_n, basis, enrollment, qualifies, merchant_id, category, safe_days)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			(id, product, name, amount_cents, cycle, every_n, basis, enrollment, qualifies, merchant_id, category, safe_days,
+			 statement_text)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			r.ID, r.Product, r.Name, int64(r.Amount), string(r.Cycle), r.EveryN, string(r.Basis),
-			sqlite.Bool(r.Enrollment), r.Qualifies, merch, r.Category, r.SafeDays)
+			sqlite.Bool(r.Enrollment), r.Qualifies, merch, r.Category, r.SafeDays, r.StatementText)
 	}
 	if _, ok, err := sqlite.One(tx, `SELECT id FROM credit_rules WHERE id = ?`, r.ID); err != nil || !ok {
 		if err == nil {
@@ -167,9 +175,9 @@ func saveRule(tx sqlite.Storage, r Rule) (Rule, error) {
 		return r, err
 	}
 	return r, tx.Exec(`UPDATE credit_rules SET product = ?, name = ?, amount_cents = ?, cycle = ?, every_n = ?, basis = ?,
-		enrollment = ?, qualifies = ?, merchant_id = ?, category = ?, safe_days = ? WHERE id = ?`,
+		enrollment = ?, qualifies = ?, merchant_id = ?, category = ?, safe_days = ?, statement_text = ? WHERE id = ?`,
 		r.Product, r.Name, int64(r.Amount), string(r.Cycle), r.EveryN, string(r.Basis),
-		sqlite.Bool(r.Enrollment), r.Qualifies, merch, r.Category, r.SafeDays, r.ID)
+		sqlite.Bool(r.Enrollment), r.Qualifies, merch, r.Category, r.SafeDays, r.StatementText, r.ID)
 }
 
 // SaveRulesIn stores rules inside a transaction the caller holds.
@@ -189,7 +197,8 @@ func (s *Store) DeleteRule(id string) error {
 
 // ImportCSV reads rules from CSV and stores them all, or none. The first row
 // names the columns. product, name, amount, cycle and basis are required;
-// enrollment, qualifies, safe_days, every_n and category are optional. An
+// enrollment, qualifies, safe_days, every_n, category and statement_text are
+// optional. An
 // amount is dollars, such as "15" or "$15.00". It returns how many rules it
 // stored.
 func (s *Store) ImportCSV(in io.Reader) (int, error) {
@@ -235,7 +244,7 @@ func (s *Store) ImportCSV(in io.Reader) (int, error) {
 		rule := Rule{
 			Product: get("product"), Name: get("name"), Amount: amount,
 			Cycle: Cycle(strings.ToLower(get("cycle"))), Basis: Basis(strings.ToLower(get("basis"))),
-			Qualifies: get("qualifies"), Category: get("category"),
+			Qualifies: get("qualifies"), Category: get("category"), StatementText: get("statement_text"),
 		}
 		switch strings.ToLower(get("enrollment")) {
 		case "1", "true", "yes", "y":
@@ -288,14 +297,13 @@ func statuses(st sqlite.Storage, today, from, to date.Date) ([]Status, error) {
 	if err != nil {
 		return nil, err
 	}
-	type key struct {
-		rule, card string
-		start      date.Date
-	}
-	uses := map[key][]Use{}
+	// A use belongs to the window that holds the day it was used, whatever
+	// window it was recorded against: a card's windows move when its open
+	// date is entered or corrected, and what was used must not be lost.
+	uses := map[[2]string][]Use{}
 	for _, row := range useRows {
 		u := useFromRow(row)
-		k := key{u.Rule, string(u.Card), u.WindowStart}
+		k := [2]string{u.Rule, string(u.Card)}
 		uses[k] = append(uses[k], u)
 	}
 	enrolled := map[[2]string]bool{}
@@ -313,17 +321,17 @@ func statuses(st sqlite.Storage, today, from, to date.Date) ([]Status, error) {
 			if c.Product == "" {
 				continue
 			}
-			for _, w := range Windows(r, c.OpenedOn, from, to) {
+			for _, w := range Windows(r, c.YearAnchor(), from, to) {
 				s := Status{
 					Rule: r, Card: c.ID, Window: w,
 					Enrolled: !r.Enrollment || enrolled[[2]string{r.ID, string(c.ID)}],
-					Uses:     uses[key{r.ID, string(c.ID), w.Start}],
+					Uses:     []Use{},
 				}
-				if s.Uses == nil {
-					s.Uses = []Use{}
-				}
-				for _, u := range s.Uses {
-					s.Used += u.Amount
+				for _, u := range uses[[2]string{r.ID, string(c.ID)}] {
+					if !u.UsedOn.Before(w.Start) && !u.UsedOn.After(w.End) {
+						s.Uses = append(s.Uses, u)
+						s.Used += u.Amount
+					}
 				}
 				if s.Remaining = r.Amount - s.Used; s.Remaining < 0 {
 					s.Remaining = 0
@@ -368,6 +376,28 @@ func (s *Store) Record(ruleID string, c card.ID, used date.Date, amount money.Ce
 
 // RecordIn is Record inside a transaction the caller holds.
 func (s *Store) RecordIn(tx sqlite.Storage, ruleID string, c card.ID, used date.Date, amount money.Cents, note string) (Use, error) {
+	return s.record(tx, ruleID, c, used, amount, note, false)
+}
+
+// RecordPostedIn notes a credit that a statement shows, inside a transaction
+// the caller holds: the amount that posted, against the window that holds
+// the day it posted, cut down to what is left in that window. ok is false,
+// and nothing is stored, when nothing is left or no window of that credit on
+// that card holds the day.
+func (s *Store) RecordPostedIn(tx sqlite.Storage, ruleID string, c card.ID, posted date.Date, amount money.Cents, note string) (u Use, ok bool, err error) {
+	if amount <= 0 || posted.IsZero() {
+		return Use{}, false, fmt.Errorf("%w: a posted credit needs a day and an amount", ErrInvalid)
+	}
+	u, err = s.record(tx, ruleID, c, posted, amount, note, true)
+	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrInvalid) {
+		return Use{}, false, nil
+	}
+	return u, err == nil, err
+}
+
+// record stores a use. With capped set, an amount larger than what is left
+// is cut down to it; otherwise it is refused.
+func (s *Store) record(tx sqlite.Storage, ruleID string, c card.ID, used date.Date, amount money.Cents, note string, capped bool) (Use, error) {
 	if used.IsZero() {
 		used = clock.Today(s.clock)
 	}
@@ -379,7 +409,7 @@ func (s *Store) RecordIn(tx sqlite.Storage, ruleID string, c card.ID, used date.
 		if st.Rule.ID != ruleID || st.Card != c {
 			continue
 		}
-		if amount <= 0 {
+		if amount <= 0 || (capped && amount > st.Remaining) {
 			amount = st.Remaining // "used it all"
 		}
 		if amount <= 0 || amount > st.Remaining {

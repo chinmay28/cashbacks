@@ -61,14 +61,15 @@ flowchart LR
 | clock, ids | `internal/clock`, `internal/ids` | The injected clock; UUIDv7 ids | `Clock`, `ids.New` | Built |
 | sqlite, migrate | `internal/sqlite`, `internal/migrate` | Storage behind every store; the migration runner | `Storage` (Exec, Query, Transaction, Close) | Built, tested |
 | settings | `internal/settings` | Owner settings | `Settings`, `Load`, `Save` | Built, tested |
-| card | `internal/card` | Issuers and cards | `Store`, `MembershipYear` | Built, tested |
+| card | `internal/card` | Issuers and cards | `Store`, `MembershipYear`, `Card.YearAnchor` | Built, tested |
 | merchant | `internal/merchant` | One identity per store | `Resolver`, `Store` | Built, tested |
 | offer | `internal/offer` | Offers, captures, adding | `Ingestor`, `Planner`, `Service`, `Transition`, `Reward.AtRisk` | Built, tested with golden captures |
 | queue | `internal/queue` | The ranked list | `Item`, `Source`, `Rank` | Built, tested |
 | notify | `internal/notify` | Alert policy, push transport | `Notifier`, `Policy`, `Sent`, `Dispatcher` | Built, tested |
 | credit, dated | `internal/credit`, `internal/dated` | Credits and other dated value | [Phase 2](#phase-2-credits-and-other-dated-value) | Built, tested |
 | stack, advise | `internal/stack`, `internal/advise` | Stacking, card advice, weekly plan, places | [Phase 3](#phase-3-card-advice-and-stacking) | Built, tested |
-| reconcile | `internal/reconcile` | Transactions against expectations | [Phase 4](#phase-4-proof-of-payoff) | Built, tested |
+| reconcile | `internal/reconcile` | Transactions against expectations; annual fees and credits read from statements | [Phase 4](#phase-4-proof-of-payoff), [The card's year](#the-cards-year) | Built, tested |
+| year | `internal/year` | Where each card's membership year stands | `Of`, `All`; [The card's year](#the-cards-year) | Built, tested |
 | catalog | `internal/catalog` | Reference data in and out as one file | `File`, `Import`, `Export` | Built, tested |
 | api | `internal/api` | HTTP for extension, dashboard, widget | [HTTP API](#http-api) | Built, tested end to end |
 | server | `internal/server`, `cmd/cashbacksd` | Composition root, scheduled jobs, the command | `New`, `Tick` | Built, tested |
@@ -281,7 +282,7 @@ The later phases added routes on the same rules. A list is always a JSON array, 
 | Dated items | `GET POST /dated`, `PUT DELETE /dated/{id}/done`, `DELETE /dated/{id}` |
 | Advice | `GET /advice`, `GET /plan`, `POST /purchases`, `DELETE /purchases/{id}`, `GET POST /places`, `DELETE /places/{id}`, `GET /places/{id}/advice` (what the phone app asks on reaching a saved place; it pushes nothing), `POST /location` |
 | Reference data | `GET POST /earn-rates`, `DELETE /earn-rates/{id}`, `PUT /earn-rates/{id}/state`, `GET /earn-states`, `GET PUT /point-values`, `DELETE /point-values/{program}`, `GET POST /deals`, `DELETE /deals/{id}`, `GET POST /layer-rules`, `DELETE /layer-rules/{id}`, `GET POST /catalog` |
-| Proof | `POST /transactions/import`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value` |
+| Proof | `POST /transactions/import`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value`, `GET /years` |
 | Settings | `GET PUT /settings` |
 
 ## Extension
@@ -338,7 +339,7 @@ The schema is [`migrations/0001_init.sql`](../migrations/0001_init.sql).
 | Table | Holds | Notes |
 | --- | --- | --- |
 | `issuers` | One row per issuer with its switches | Seeded with the seven issuers of O1; `auto_add` off, `offer_scope` unknown |
-| `cards` | Nickname, issuer, product, last four digits, owner, open date, fee | Unique on issuer, last four and owner, which is how a capture finds its card |
+| `cards` | Nickname, issuer, product, last four digits, owner, open date, fee, and the day the first annual fee posted | Unique on issuer, last four and owner, which is how a capture finds its card. `fee_first_on` is read from statements, never typed |
 | `merchants` | One row per store, with the watchlist flag | `confirmed = 0` for a merchant made from an unmatched name |
 | `merchant_aliases`, `merchant_domains` | Spellings and site hosts | Both resolve to one merchant |
 | `captures` | One row per reading, with the result that was returned | The id is the idempotency key |
@@ -462,6 +463,32 @@ type Expectation struct {
 - Tables: `transactions`, `expectations`, `matches`. Importers: CSV, then a read-only feed.
 - Value captured per card per membership year against its fee is a query over matches (P4, P5).
 
+### The card's year
+
+Added after phase 4. The owner should not have to type what a statement already says: when the annual fee hit, and that a credit was used.
+
+A reconcile run reads two more things from the transactions it already has.
+
+- **Annual fees.** A charge whose description holds one of the `fee_texts` setting's entries, as whole words, is the card's annual fee (`reconcile.IsFee`). The earliest one is stored as `cards.fee_first_on`, and the latest one's amount becomes the card's fee when the owner entered none. Both are recomputed from the transactions on every run, so a run changes nothing the second time.
+- **Credits.** A credit rule can carry a `statement_text`: words the posted credit's description holds. A posted credit on a card of the rule's product that holds them, and that no expectation has claimed, is recorded as a use of the credit in the window that holds the day it posted, cut down to what is left there (`credit.Store.RecordPostedIn`). The use is matched to that transaction at once, so it counts as confirmed value. A credit paid back purchase by purchase becomes several uses of one window.
+
+The membership year is counted from `card.Card.YearAnchor`: the open date when the owner entered one, and otherwise `fee_first_on`. Anniversary credit windows, the fee review and value per year all follow it.
+
+| Question | Answer | Where |
+| --- | --- | --- |
+| When does the membership year begin and end? | The anniversaries of the year anchor either side of today. With neither date known, the calendar year, and said to be so | `card.MembershipYear`, `year.Basis` |
+| When is the next fee? | A year after the fee last posted; with no fee on a statement, the next anniversary. A fee due in the last 45 days that no statement shows is reported as overdue, not silently moved a year on | `reconcile.FeeDue` |
+| Was a credit used this year? | The window open today, with its uses | `credit.Status` |
+| When does it renew? | The first day of the next window | `credit.Next` |
+
+`year.Of` is pure and puts those together for one card, with the list of what is ahead (each credit's lapse and renewal, the fee, the next year), soonest first. `GET /years` returns it for every open card, and the dashboard's Cards page shows it.
+
+What this does not do:
+
+- A credit the issuer applies at checkout never shows as a statement line, so it is still checked off by hand.
+- A use read from a statement and then taken back by hand returns on the next run, while the rule keeps its `statement_text`: the statement still says the credit posted.
+- Nothing is read from an issuer's account pages. The extension still opens offers pages only.
+
 ## Cross-cutting
 
 - **Config.** Flags and environment: listen address, database path, token, zone, push settings. Everything the owner tunes day to day lives in `settings` and is changed from the dashboard.
@@ -525,11 +552,16 @@ Capture comes before adding on purpose. Reading is harmless when it breaks; addi
 | Composition root | `internal/server`, since `internal/stack` is the stacking package | |
 | Dated items | One `dated_items` table for bonus goals, rotations and certificates | They differ by two fields |
 | Statement matching | A known amount matches a credit of exactly that amount on the same card; an unknown amount matches a credit that names the merchant. Anything else waits for the owner | A wrong match would hide a missing credit |
+| Where the membership year comes from | The open date the owner entered, else the day the first annual fee posted, else the calendar year. The dashboard says which | The owner's word outranks a statement, and a fee posts up to a statement after the anniversary, so the fee's day is an estimate |
+| When the next fee is due | A year after it last posted, whatever the open date | Issuers repeat the posting day, which is not the anniversary |
+| What an annual fee looks like | The `fee_texts` setting: "annual membership fee", "annual fee", "member fee" to start with | Issuers word it differently, and none of the wordings has been checked against a real statement |
+| Which window a credit use counts in | The one that holds the day it was used, not the one it was recorded against | A card's windows move when its open date is entered later; what was used must stay used |
 
 Still not checked against the real thing:
 
 - Every adapter's selectors and hosts are written from public descriptions of the issuer pages and marked `verified: false`. None has been run on a live page. Each needs its selectors confirmed in a browser before capture is trusted, and again before `auto_add` goes on.
 - The SimpleFIN client follows the published protocol and is tested against a fake bridge only.
+- The default `fee_texts` and any `statement_text` are guesses at how issuers word a statement until one is imported. A fee or credit that is not picked up needs its wording added.
 - The default portal comparison link is a guess at that site's address format.
 - The Android app builds, passes its unit tests and lint, and has not been run on a phone or an emulator. The web view, the engine starting under Android, geofencing and the permission prompts are all unchecked. The unit tests do start the real engine through the real launcher, on the build machine.
 - The quickstart was run end to end (install, upgrade, a failed upgrade rolled back, uninstall) with a stand-in for `systemctl`, not under systemd. Release mode has nothing to download until a release exists.

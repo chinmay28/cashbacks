@@ -89,6 +89,32 @@ func TestCards(t *testing.T) {
 	if err != nil || got.OpenedOn != opened || got.AnnualFee != fee || got.Product != product {
 		t.Errorf("Update = %+v, %v", got, err)
 	}
+
+	// What a statement says about the fee is stored apart from what the
+	// owner typed, and an edit leaves it alone.
+	first := date.New(2025, 3, 20)
+	if err := s.SetFeeRead(other.ID, first, 9500); err != nil {
+		t.Fatal(err)
+	}
+	nick := "Partner's"
+	read, _ := s.Update(other.ID, Patch{Nickname: &nick})
+	if read.FeeFirstOn != first || read.AnnualFee != 9500 || read.YearAnchor() != first {
+		t.Errorf("after SetFeeRead and an edit: %+v", read)
+	}
+	if got.YearAnchor() != opened {
+		t.Errorf("YearAnchor = %v, want the open date", got.YearAnchor())
+	}
+	s.SetFeeRead(c.ID, first, fee)
+	if both, _ := s.Card(c.ID); both.YearAnchor() != opened {
+		t.Errorf("YearAnchor = %v; the open date the owner entered outranks the statement", both.YearAnchor())
+	}
+	if err := s.SetFeeRead("nope", first, 1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown card: %v", err)
+	}
+	if err := s.SetFeeRead(c.ID, first, -1); !errors.Is(err, ErrInvalid) {
+		t.Errorf("negative fee: %v", err)
+	}
+
 	owner := "partner"
 	if _, err := s.Update(c.ID, Patch{Owner: &owner}); !errors.Is(err, ErrConflict) {
 		t.Errorf("moving onto another owner's card: %v", err)

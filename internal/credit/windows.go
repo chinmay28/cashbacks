@@ -57,6 +57,11 @@ type Rule struct {
 	// SafeDays are taken off each window's end to get the day to act by,
 	// for charges that post slowly (C4).
 	SafeDays int `json:"safe_days"`
+	// StatementText is words the statement shows when the credit posts,
+	// such as "travel credit". A posted credit on the card that holds them
+	// is recorded as a use of the rule, with no check-off by hand. Empty
+	// leaves the rule to the owner.
+	StatementText string `json:"statement_text"`
 }
 
 // Window is one period in which a credit can be used.
@@ -87,12 +92,14 @@ func (r Rule) months() int {
 }
 
 // Windows returns the windows of a rule, for a card opened on a date, that
-// overlap the days from through to, earliest first. It is pure.
+// overlap the days from through to, earliest first. It is pure. The date is
+// the card's year anchor (card.Card.YearAnchor): the day it was opened, or
+// failing that the day its first annual fee posted.
 //
 // Calendar windows are counted from 1 January. For EveryNYears the count
 // starts in the year the card was opened, or in 2000 when that is unknown.
 // Anniversary windows are counted from the day the card was opened, and a
-// card with no open date has none. A window that ended before the card was
+// card with no such date has none. A window that ended before the card was
 // opened is left out. Each window's SafeBy is its End less the rule's
 // SafeDays, and never before its Start.
 func Windows(r Rule, opened, from, to date.Date) []Window {
@@ -142,4 +149,22 @@ func Windows(r Rule, opened, from, to date.Date) []Window {
 		out = append(out, Window{Start: start, End: end, SafeBy: safe})
 	}
 	return out
+}
+
+// Next returns the first window of a rule that starts after a day: the
+// window a credit renews into. It is pure. ok is false when the rule has no
+// windows, as for an anniversary credit on a card with no known date.
+func Next(r Rule, opened, after date.Date) (w Window, ok bool) {
+	n := r.months()
+	if n == 0 {
+		return Window{}, false
+	}
+	// The window that holds the day and the one after it span at most two
+	// window lengths.
+	for _, w := range Windows(r, opened, after, after.AddMonths(2*n)) {
+		if w.Start.After(after) {
+			return w, true
+		}
+	}
+	return Window{}, false
 }

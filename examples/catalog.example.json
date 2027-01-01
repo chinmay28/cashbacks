@@ -12,7 +12,8 @@
       "qualifies": "Any purchase at Sample Cafe",
       "merchant_name": "Sample Cafe",
       "category": "",
-      "safe_days": 3
+      "safe_days": 3,
+      "statement_text": ""
     },
     {
       "product": "Example Gold Card",
@@ -24,7 +25,8 @@
       "enrollment": false,
       "qualifies": "Airline fees",
       "category": "travel",
-      "safe_days": 7
+      "safe_days": 7,
+      "statement_text": "travel credit"
     }
   ],
   "earn_rates": [

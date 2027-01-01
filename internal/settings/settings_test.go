@@ -18,6 +18,7 @@ func TestLoadSave(t *testing.T) {
 	want.FloorCents = 2500
 	want.LeadDays = []int{14, 3, 1}
 	want.QueueAllAdded = true
+	want.FeeTexts = []string{"yearly charge"}
 	if err := Save(db, want); err != nil {
 		t.Fatal(err)
 	}
@@ -42,6 +43,7 @@ func TestValidate(t *testing.T) {
 		func(s *Settings) { s.DigestDay = 7 },
 		func(s *Settings) { s.SweepWindowHours = 0 },
 		func(s *Settings) { s.Owner = "" },
+		func(s *Settings) { s.FeeTexts = []string{"annual fee", " "} },
 	}
 	for i, mutate := range bad {
 		s := Defaults()

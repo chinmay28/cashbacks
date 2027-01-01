@@ -96,7 +96,7 @@ func TestFeeSource(t *testing.T) {
 	gold, _ := cards.Create(card.Card{Issuer: "amex", Nickname: "Gold", Last4: "1234",
 		OpenedOn: date.New(2025, 3, 3), AnnualFee: money.Dollars(250)})
 	cards.Create(card.Card{Issuer: "amex", Nickname: "No fee", Last4: "2222", OpenedOn: date.New(2025, 2, 1)})
-	cards.Create(card.Card{Issuer: "amex", Nickname: "No date", Last4: "3333", AnnualFee: 9500})
+	nodate, _ := cards.Create(card.Card{Issuer: "amex", Nickname: "No date", Last4: "3333", AnnualFee: 9500})
 
 	src := FeeSource{DB: db}
 	at := func(d date.Date) []queue.Item {
@@ -123,6 +123,31 @@ func TestFeeSource(t *testing.T) {
 	if got := at(date.New(2027, 3, 3)); len(got) != 0 {
 		t.Errorf("on the fee date: %+v", got)
 	}
+	// The statements know the fee date better than the anniversary does.
+	src.Due = func(c card.Card, today date.Date) (date.Date, error) {
+		if c.ID != gold.ID {
+			t.Errorf("Due asked about %s", c.Nickname)
+		}
+		return date.New(2027, 3, 20), nil
+	}
+	if got := at(date.New(2027, 1, 2)); len(got) != 0 {
+		t.Errorf("77 days before the day the statements give: %+v", got)
+	}
+	if got := at(date.New(2027, 1, 19)); len(got) != 1 || got[0].Deadline != date.New(2027, 3, 20) {
+		t.Errorf("60 days before the day the statements give: %+v", got)
+	}
+	// A fee that was due and is not on a statement yet is not reviewed.
+	if got := at(date.New(2027, 3, 21)); len(got) != 0 {
+		t.Errorf("after the fee was due: %+v", got)
+	}
+	src.Due = nil
+	// A card with no open date is dated by its first fee.
+	cards.SetFeeRead(nodate.ID, date.New(2025, 2, 10), 9500)
+	if got := at(date.New(2027, 2, 1)); len(got) != 2 || got[1].Card != nodate.ID || got[1].Deadline != date.New(2027, 2, 10) {
+		t.Errorf("a card dated by its fee: %+v", got)
+	}
+	cards.SetFeeRead(nodate.ID, date.Date{}, 9500)
+
 	src.Captured = func(c card.ID, start date.Date) (money.Cents, error) {
 		if c != gold.ID || start != date.New(2026, 3, 3) {
 			t.Errorf("Captured(%s, %v)", c, start)

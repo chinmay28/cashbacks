@@ -48,6 +48,9 @@ func TestExampleRoundTrips(t *testing.T) {
 	if got := (Counts{len(out.CreditRules), len(out.EarnRates), len(out.PointValues), len(out.Deals), len(out.LayerRules)}); got != want {
 		t.Fatalf("exported %+v, want %+v", got, want)
 	}
+	if texts := []string{out.CreditRules[0].StatementText, out.CreditRules[1].StatementText}; !reflect.DeepEqual(texts, []string{"", "travel credit"}) {
+		t.Errorf("statement texts = %q", texts)
+	}
 	for _, d := range out.Deals {
 		if d.MerchantName != "Example Store" || d.ID != "" || d.Merchant != "" {
 			t.Errorf("deal = %+v", d)

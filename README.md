@@ -65,6 +65,7 @@ A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build
 4. Star the offers you mean to use. The queue, the alerts and the widget follow from there.
 5. Under **More → Places**, save the stores you visit, and switch on arrival alerts in the Android app: on reaching one, the phone names the card to use.
 6. Under **More → Statements**, import a card's CSV export now and then. Used offers and credits are matched to the credits that posted, and the ones that did not are flagged.
+7. Look at **Cards**. Each card shows its member year, the annual fee as it last posted and when it is due again, and for each credit what is used and the day it renews. A statement that holds the annual fee is enough to date the year; the open date makes it exact. Give a credit the words its statement line holds (**More → Catalog**, "How it reads on a statement", such as `travel credit`) and a posted credit checks itself off.
 
 ## Layout
 
@@ -78,6 +79,7 @@ A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build
 | `internal/offer` | Phase 1: captures, offer states, the add planner, the one-card rule |
 | `internal/queue`, `notify` | The ranked queue every surface reads; alerts and the weekly digest |
 | `internal/credit`, `dated` | Phase 2: credit windows; bonus goals, rotations, certificates, fee reviews |
+| `internal/year` | Where each card's membership year stands: its dates, the fee, each credit's use and renewal |
 | `internal/stack`, `advise` | Phase 3: deals and stacking rules; which card, the weekly plan, places |
 | `internal/reconcile` | Phase 4: transaction import, matching, value against the fee |
 | `internal/catalog` | Reference data in and out as one file |

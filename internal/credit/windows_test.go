@@ -96,3 +96,36 @@ func TestWindowsTile(t *testing.T) {
 }
 
 func monthOf(m int) time.Month { return time.Month(m) }
+
+func TestNext(t *testing.T) {
+	none := date.Date{}
+	cases := []struct {
+		name          string
+		rule          Rule
+		opened, after date.Date
+		want          Window
+		ok            bool
+	}{
+		{"monthly calendar", Rule{Cycle: Monthly, Basis: Calendar}, none, d(2027, 1, 10), w(2027, 2, 1, 2027, 2, 28), true},
+		{"on a window's last day", Rule{Cycle: Monthly, Basis: Calendar}, none, d(2027, 1, 31), w(2027, 2, 1, 2027, 2, 28), true},
+		{"on a window's first day", Rule{Cycle: Quarterly, Basis: Calendar}, none, d(2027, 4, 1), w(2027, 7, 1, 2027, 9, 30), true},
+		{"annual anniversary", Rule{Cycle: Annual, Basis: Anniversary}, d(2025, 3, 3), d(2027, 1, 10), w(2027, 3, 3, 2028, 3, 2), true},
+		{"the day before the anniversary", Rule{Cycle: Annual, Basis: Anniversary}, d(2025, 3, 3), d(2027, 3, 2), w(2027, 3, 3, 2028, 3, 2), true},
+		{"the anniversary itself", Rule{Cycle: Annual, Basis: Anniversary}, d(2025, 3, 3), d(2027, 3, 3), w(2028, 3, 3, 2029, 3, 2), true},
+		{"before the card was opened", Rule{Cycle: Annual, Basis: Anniversary}, d(2027, 3, 3), d(2027, 1, 10), w(2027, 3, 3, 2028, 3, 2), true},
+		{"four-year blocks", Rule{Cycle: EveryNYears, EveryN: 4, Basis: Calendar}, d(2025, 6, 15), d(2027, 1, 10), w(2029, 1, 1, 2032, 12, 31), true},
+		{"anniversary with no date", Rule{Cycle: Annual, Basis: Anniversary}, none, d(2027, 1, 10), Window{}, false},
+		{"unknown cycle", Rule{Cycle: "weekly", Basis: Calendar}, none, d(2027, 1, 10), Window{}, false},
+	}
+	for _, c := range cases {
+		got, ok := Next(c.rule, c.opened, c.after)
+		if got != c.want || ok != c.ok {
+			t.Errorf("%s: Next = %+v, %v; want %+v, %v", c.name, got, ok, c.want, c.ok)
+		}
+	}
+	// SafeDays carry through.
+	got, _ := Next(Rule{Cycle: Monthly, Basis: Calendar, SafeDays: 3}, none, d(2027, 1, 10))
+	if got.SafeBy != d(2027, 2, 25) {
+		t.Errorf("SafeBy = %v", got.SafeBy)
+	}
+}

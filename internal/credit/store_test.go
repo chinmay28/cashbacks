@@ -241,8 +241,8 @@ func TestSource(t *testing.T) {
 
 func TestImportCSV(t *testing.T) {
 	r := newRig(t)
-	good := "Product, Name, Amount, Cycle, Basis, Enrollment, Qualifies, Safe_Days, Every_N, Category\n" +
-		"Example Gold Card, Dining credit, $10, monthly, calendar, no, restaurants, 3, , Dining\n" +
+	good := "Product, Name, Amount, Cycle, Basis, Enrollment, Qualifies, Safe_Days, Every_N, Category, Statement_Text\n" +
+		"Example Gold Card, Dining credit, $10, monthly, calendar, no, restaurants, 3, , Dining, dining credit\n" +
 		"\n" +
 		"Example Gold Card, Trusted traveler, 120.00, every_n_years, anniversary, yes, application fee, , 4,\n"
 	for i := 0; i < 2; i++ { // importing twice changes nothing
@@ -256,7 +256,8 @@ func TestImportCSV(t *testing.T) {
 		t.Fatalf("%d rules after two imports, want 2", len(all))
 	}
 	di, tt := all[0], all[1]
-	if di.Amount != money.Dollars(10) || di.Cycle != Monthly || di.SafeDays != 3 || di.Enrollment || di.Category != "dining" {
+	if di.Amount != money.Dollars(10) || di.Cycle != Monthly || di.SafeDays != 3 || di.Enrollment || di.Category != "dining" ||
+		di.StatementText != "dining credit" || tt.StatementText != "" {
 		t.Errorf("dining = %+v", di)
 	}
 	if tt.Amount != money.Dollars(120) || tt.EveryN != 4 || !tt.Enrollment || tt.Basis != Anniversary {
@@ -278,5 +279,89 @@ func TestImportCSV(t *testing.T) {
 	}
 	if all, _ := r.s.Rules(); len(all) != 2 {
 		t.Errorf("%d rules after refused imports, want 2", len(all))
+	}
+}
+
+func TestRecordPosted(t *testing.T) {
+	r := newRig(t)
+	travel := r.rule(t, Rule{Name: "Travel credit", Amount: 30000, Cycle: Annual, Basis: Anniversary,
+		StatementText: "  Travel   Credit "})
+	if travel.StatementText != "Travel Credit" {
+		t.Errorf("StatementText = %q; want the spaces tidied", travel.StatementText)
+	}
+	if all, _ := r.s.Rules(); len(all) != 1 || all[0].StatementText != "Travel Credit" {
+		t.Errorf("stored rules = %+v", all)
+	}
+	var hooked int
+	r.s.Hooks.Used = func(sqlite.Storage, Use, Rule) error { hooked++; return nil }
+	post := func(day date.Date, amount money.Cents) (Use, bool) {
+		t.Helper()
+		u, ok, err := r.s.RecordPostedIn(r.db, travel.ID, r.gold.ID, day, amount, "posted")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u, ok
+	}
+	// Two parts of one year's credit, as an issuer that pays it back purchase
+	// by purchase posts them.
+	if u, ok := post(date.New(2026, 4, 2), 12000); !ok || u.Amount != 12000 || u.WindowStart != date.New(2026, 3, 3) {
+		t.Fatalf("first part = %+v, %v", u, ok)
+	}
+	// More posted than is left: the use is what was left.
+	if u, ok := post(date.New(2026, 5, 9), 25000); !ok || u.Amount != 18000 {
+		t.Fatalf("second part = %+v, %v", u, ok)
+	}
+	// Nothing is left, and no window holds a day before the card was opened.
+	if _, ok := post(date.New(2026, 6, 1), 100); ok {
+		t.Error("a spent window took another use")
+	}
+	if _, ok := post(date.New(2024, 6, 1), 100); ok {
+		t.Error("a day before the card was opened took a use")
+	}
+	if hooked != 2 {
+		t.Errorf("the hook ran %d times, want 2", hooked)
+	}
+	for _, bad := range []struct {
+		day    date.Date
+		amount money.Cents
+	}{{date.Date{}, 100}, {date.New(2026, 4, 2), 0}} {
+		if _, _, err := r.s.RecordPostedIn(r.db, travel.ID, r.gold.ID, bad.day, bad.amount, ""); !errors.Is(err, ErrInvalid) {
+			t.Errorf("RecordPostedIn(%v, %v): %v", bad.day, bad.amount, err)
+		}
+	}
+}
+
+// A card with no open date counts its anniversary credits from the day its
+// first annual fee posted.
+func TestWindowsFollowTheFeeWhenNoOpenDate(t *testing.T) {
+	r := newRig(t)
+	cards := card.NewStore(r.db, r.clock.Now)
+	nodate, err := cards.Create(card.Card{Issuer: "chase", Nickname: "No date", Last4: "4321", Product: "Example Gold Card"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	travel := r.rule(t, Rule{Name: "Travel credit", Amount: 30000, Cycle: Annual, Basis: Anniversary})
+	on := func() []Status {
+		all, err := r.s.Statuses(date.New(2027, 1, 10), date.New(2027, 1, 10))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []Status
+		for _, s := range all {
+			if s.Card == nodate.ID && s.Rule.ID == travel.ID {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	if got := on(); len(got) != 0 {
+		t.Fatalf("windows with no date at all: %+v", got)
+	}
+	if err := cards.SetFeeRead(nodate.ID, date.New(2025, 8, 14), 39500); err != nil {
+		t.Fatal(err)
+	}
+	got := on()
+	if len(got) != 1 || got[0].Window.Start != date.New(2026, 8, 14) || got[0].Window.End != date.New(2027, 8, 13) {
+		t.Fatalf("windows from the fee date: %+v", got)
 	}
 }

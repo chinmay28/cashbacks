@@ -218,7 +218,7 @@ async function queueView() {
       actions.push(button("Dismiss", () => act(() => api("POST", `/expectations/${id}/resolve`, { status: "dismissed" }), "Dismissed")));
       actions.push(h("a", { class: "btn", href: "#/more/proof" }, "Match by hand"));
     }
-    if (it.kind === "fee_renewal") actions.push(h("a", { class: "btn", href: "#/cards" }, "See the card's value"));
+    if (it.kind === "fee_renewal") actions.push(h("a", { class: "btn", href: "#/cards" }, "See the card's year"));
     return h("article", { class: "card" },
       h("div", { class: "row" },
         h("div", { class: "grow stack" },
@@ -483,17 +483,56 @@ async function adviseView() {
 
 const scopeText = { unknown: "an offer goes on one card only (not confirmed)", one_card: "an offer goes on one card only", per_card: "an offer goes on every card that shows it" };
 
+const yearBasis = {
+  opened: "counted from the open date",
+  fee: "counted from the first annual fee on a statement; enter the open date to make it exact",
+  calendar: "the calendar year: there is no open date, and no statement shows an annual fee yet",
+};
+
+// yearNode is where a card's membership year stands: its dates, the annual
+// fee as it posted and when it is due again, each credit's use and renewal,
+// and what is coming up.
+function yearNode(y) {
+  const fee = y.fee;
+  const feeParts = [];
+  if (fee.posted) feeParts.push(`${money(fee.posted.amount_cents)} posted ${fmtDate(fee.posted.posted_on)}`);
+  else if (fee.amount_cents) feeParts.push("not on a statement yet");
+  if (fee.due) {
+    feeParts.push(fee.overdue ? `was expected ${fmtDate(fee.due)}` : `next ${fee.due_basis === "posted" ? "about" : "on the anniversary,"} ${fmtDate(fee.due)}`);
+  }
+  const credits = y.credits.map((c) => {
+    const cur = c.current;
+    return [c.rule.name,
+      cur ? h("span", { class: "chip " + stateChip[cur.state] }, words(cur.state)) : h("span", { class: "chip" }, "needs the open date"),
+      cur ? `${money(cur.used_cents)} of ${money(c.rule.amount_cents)}` : money(c.rule.amount_cents),
+      cur && cur.remaining_cents > 0 ? fmtDate(cur.window.safe_by) : "",
+      fmtDate(c.renews)];
+  });
+  return [
+    h("div", {}, h("div", { class: "title" }, `Member year ${fmtDate(y.start)} to ${fmtDate(y.end)}`),
+      h("div", { class: "muted" }, yearBasis[y.basis])),
+    (fee.amount_cents > 0 || fee.posted) && h("div", {}, "Annual fee: ", feeParts.join(" · "), " ",
+      fee.overdue && h("span", { class: "chip chip--warn" }, "import a newer statement")),
+    credits.length > 0 && table(["Credit", "This window", "#Used", "Use by", "Renews"], credits),
+    y.events.length > 0 && h("details", {}, h("summary", {}, `Coming up (${y.events.length})`),
+      table(["When", "What", "#Amount"], y.events.map((e) => [fmtDate(e.on), e.title, e.amount_cents ? money(e.amount_cents) : ""]))),
+  ];
+}
+
 async function cardsView() {
-  const [cards, issuers, value] = await Promise.all([get("/cards"), get("/issuers"), get("/value")]);
+  const [cards, issuers, value, years] = await Promise.all([get("/cards"), get("/issuers"), get("/value"), get("/years")]);
   const issuerOf = byId(issuers);
   const valueOf = Object.fromEntries(value.map((v) => [v.card.id, v.years]));
+  const yearOf = Object.fromEntries(years.map((y) => [y.card.id, y]));
 
   const cardFields = (c = {}) => [
     { name: "nickname", label: "Nickname", value: c.nickname, required: true },
     { name: "product", label: "Product", value: c.product, hint: "Must match the product name used in the catalog" },
     { name: "owner", label: "Owner", value: c.owner || "me" },
-    { name: "opened_on", label: "Opened on", type: "date", value: c.opened_on },
-    { name: "annual_fee_cents", label: "Annual fee", type: "money", value: c.annual_fee_cents },
+    { name: "opened_on", label: "Opened on", type: "date", value: c.opened_on,
+      hint: "Without it, the member year is counted from the first annual fee on a statement" },
+    { name: "annual_fee_cents", label: "Annual fee", type: "money", value: c.annual_fee_cents,
+      hint: "Left empty, it is read from a statement" },
     { name: "closed_on", label: "Closed on", type: "date", value: c.closed_on },
     { name: "downgrade_note", label: "Downgrade path", value: c.downgrade_note, hint: "What it can be changed to with no fee" },
   ];
@@ -507,6 +546,7 @@ async function cardsView() {
           h("div", { class: "muted" }, [issuerOf[c.issuer]?.name, c.product, c.owner, c.opened_on && `opened ${fmtDate(c.opened_on)}`].filter(Boolean).join(" · "))),
         h("div", { class: "stack" }, h("div", { class: "amount" }, c.annual_fee_cents ? money(c.annual_fee_cents) + " fee" : "No fee"),
           c.closed_on && h("span", { class: "chip" }, "closed"))),
+      yearOf[c.id] && yearNode(yearOf[c.id]),
       years.length > 0 && table(["Year from", "#Confirmed", "#Claimed", "#Fee", "#Net"], years.map((y) => [
         fmtDate(y.start), money(y.confirmed_cents), money(y.claimed_cents), money(y.fee_cents),
         h("span", { class: "chip " + (y.net_cents >= 0 ? "chip--good" : "chip--warn") }, money(y.net_cents))])),
@@ -526,7 +566,7 @@ async function cardsView() {
     ], (v) => api("PATCH", `/issuers/${i.id}`, v))))));
 
   return [h("h1", {}, "Cards"),
-    h("p", { class: "muted" }, "Confirmed is what posted on a statement. Claimed is what you marked used and has not posted yet."),
+    h("p", { class: "muted" }, "Each card shows its member year, its annual fee and its credits as your statements show them: import one under More → Statements. Confirmed is what posted on a statement. Claimed is what you marked used and has not posted yet."),
     cards.length ? list : empty("No cards yet. The extension registers a card the first time it reads its offers page."),
     h("div", { class: "actions" }, button("Add a card by hand", () => formDialog("Add a card", [
       { name: "issuer", label: "Issuer", type: "select", options: issuers.map((i) => [i.id, i.name]), value: issuers[0]?.id },
@@ -609,8 +649,8 @@ async function catalogView() {
     h("p", { class: "muted" }, "What your card products earn and credit. It is your own data: nothing ships with the app. A catalog file holds no card or account."),
     h("div", { class: "actions" }, button("Export to a file", exportIt), button("Import a file", () => importFile.click()), importFile),
 
-    ...section("Credits", table(["Product", "Credit", "#Amount", "Cycle", ""], rules.map((r) => [r.product, r.name, money(r.amount_cents),
-      `${words(r.cycle)}, ${r.basis}`, del(`/credit-rules/${r.id}`, r.name)])),
+    ...section("Credits", table(["Product", "Credit", "#Amount", "Cycle", "On a statement", ""], rules.map((r) => [r.product, r.name, money(r.amount_cents),
+      `${words(r.cycle)}, ${r.basis}`, r.statement_text, del(`/credit-rules/${r.id}`, r.name)])),
       h("div", { class: "actions" }, button("Add a credit", () => formDialog("Add a credit", [
         { name: "product", label: "Card product", required: true },
         { name: "name", label: "Credit name", required: true },
@@ -622,6 +662,7 @@ async function catalogView() {
         { name: "merchant", label: "Only at this store", type: "select", options: [["", "Any store"], ...merchants.map((m) => [m.id, m.name])] },
         { name: "category", label: "Only in this category" },
         { name: "safe_days", label: "Days of margin before the window ends", type: "number", value: 3 },
+        { name: "statement_text", label: "How it reads on a statement", hint: "Words the posted credit's description holds, such as travel credit. A credit that holds them is recorded as used with no check-off. Leave empty to check it off by hand." },
       ], (v) => { if (!v.merchant) delete v.merchant; return api("POST", "/credit-rules", { ...v, every_n: 1 }); }, "Add"), "btn--primary"))),
 
     ...section("Earn rates", table(["Product", "Category", "Earns", "Cap", ""], rates.map((r) => [r.product, r.category || "everything",
@@ -692,7 +733,9 @@ async function proofView() {
       const q = new URLSearchParams({ card: f.card.value });
       if (f.sign.value) q.set("sign", f.sign.value);
       const res = await api("POST", "/transactions/import?" + q, await file.files[0].text(), "text/csv");
-      toast(`${res.imported.inserted} new of ${res.imported.rows} rows; ${res.reconciled.matched} credits matched, ${res.reconciled.marked_used} offers marked used`);
+      const rec = res.reconciled;
+      toast(`${res.imported.inserted} new of ${res.imported.rows} rows; ${rec.matched} credits matched, ${rec.credits_read} credit uses read, ${rec.marked_used} offers marked used` +
+        (rec.fees_read ? "; annual fee read" : ""));
     });
   } },
     fieldNode({ name: "card", label: "Card", type: "select", options: cards.map((c) => [c.id, cardName(c)]) }),
@@ -723,7 +766,7 @@ async function proofView() {
             h("option", { value: "" }, "Not a card of mine"), cards.map((c) => h("option", { value: c.id, selected: c.id === a.card }, cardName(c)))))) : empty("No accounts seen yet."),
         h("div", { class: "actions" }, button("Sync now", () => act(async () => {
           const r = await api("POST", "/feed/sync");
-          toast(`${r.synced.inserted} new transactions; ${r.reconciled.matched} credits matched`);
+          toast(`${r.synced.inserted} new transactions; ${r.reconciled.matched} credits matched, ${r.reconciled.credits_read} credit uses read`);
         })))]
       : h("p", { class: "muted" }, "No read-only feed is set up on the server. CSV import works without one.")),
     ...section("Expected credits", expList.length ? expList : empty("Nothing expected. Marking an offer or a credit used starts the wait for it to post.")),
@@ -778,6 +821,8 @@ async function settingsView() {
     { name: "sweep_window_hours", label: "Hours a read stays fresh for the one-card rule", type: "number", value: s.sweep_window_hours },
     { name: "unposted_after_days", label: "Flag a credit not posted after (days)", type: "number", value: s.unposted_after_days },
     { name: "fee_notice_days", label: "Review an annual fee this many days ahead", type: "number", value: s.fee_notice_days },
+    { name: "fee_texts", label: "How an annual fee reads on a statement", value: (s.fee_texts || []).join(", "),
+      hint: "Comma separated. A charge whose description holds one of these is read as the card's annual fee" },
     { name: "owner", label: "Owner name for new cards", value: s.owner },
     { name: "portal_link_template", label: "Portal comparison link", value: s.portal_link_template, hint: "{slug} becomes the store name" },
   ];
@@ -787,6 +832,7 @@ async function settingsView() {
       const v = readFields(form, fields);
       v.lead_days = v.lead_days.split(",").map((x) => parseInt(x, 10)).filter((n) => !Number.isNaN(n));
       v.digest_day = Number(v.digest_day);
+      v.fee_texts = v.fee_texts.split(",").map((x) => x.trim()).filter(Boolean);
       await api("PUT", "/settings", v);
     }, "Saved");
   } }, fields.map(fieldNode), h("div", { class: "actions" }, h("button", { class: "btn btn--primary", type: "submit" }, "Save")));
