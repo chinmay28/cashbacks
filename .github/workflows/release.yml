@@ -159,10 +159,13 @@ jobs:
       TAG: ${{ needs.gate.outputs.tag }}
       KEYSTORE_B64: ${{ secrets.CASHBACKS_ANDROID_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
+      # An APK signed with this runner's debug key could never be upgraded,
+      # so none is published. The server binaries are already out by now.
       - name: Check for a signing key
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::warning::no CASHBACKS_ANDROID_KEYSTORE_BASE64 (or shared ANDROID_KEYSTORE_BASE64) secret: the APK is signed with this runner's debug key and will not install over an earlier release. See android/README.md."
+            echo "::error::no CASHBACKS_ANDROID_KEYSTORE_BASE64 (or shared ANDROID_KEYSTORE_BASE64) secret, so no APK is published: one signed with a throwaway key would not install over any other release. See android/README.md, add the secrets, and re-run this job."
+            exit 1
           fi
 
       - uses: actions/checkout@v4
@@ -187,17 +190,38 @@ jobs:
           CASHBACKS_KEY_PASSWORD: ${{ secrets.CASHBACKS_ANDROID_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "$KEYSTORE_B64" ]; then
-            export CASHBACKS_KEYSTORE="$RUNNER_TEMP/release.keystore"
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$CASHBACKS_KEYSTORE"
-          fi
+          export CASHBACKS_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$CASHBACKS_KEYSTORE"
           scripts/build-android.sh assembleRelease
           rm -f "$RUNNER_TEMP/release.keystore"
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
-          "$apksigner" verify android/app/build/outputs/apk/release/app-release.apk
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/cashbacks-android.apk
           (cd dist && sha256sum cashbacks-android.apk > cashbacks-android.apk.sha256)
+
+      # The last APK published, from any earlier release: the one on people's phones.
+      - name: Fetch the previous release's APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p previous
+          for tag in $(gh release list --limit 50 --json tagName --jq '.[].tagName' | grep -vFx "$TAG" || true); do
+            if gh release download "$tag" --pattern cashbacks-android.apk --dir previous 2>/dev/null; then
+              echo "previous APK: $tag"
+              break
+            fi
+          done
+
+      # Same package, same key, a higher version code: or nothing is published.
+      - name: Check that it installs as an upgrade
+        run: |
+          set -euo pipefail
+          if [ -f previous/cashbacks-android.apk ]; then
+            scripts/check-apk.sh dist/cashbacks-android.apk previous/cashbacks-android.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No earlier release carries an APK: this is the first."
+            scripts/check-apk.sh dist/cashbacks-android.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Attach it to the release
         env:

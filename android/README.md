@@ -155,14 +155,66 @@ cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
 export ANDROID_HOME=/opt/android-sdk
 ```
 
-A release build (`scripts/build-android.sh assembleRelease`) is signed with
-the key named by `CASHBACKS_KEYSTORE`, `CASHBACKS_KEYSTORE_PASSWORD`,
-`CASHBACKS_KEY_ALIAS` and `CASHBACKS_KEY_PASSWORD`; without them it is
-signed with the debug key. The release workflow takes the keystore from the
-`CASHBACKS_ANDROID_KEYSTORE_BASE64` secret (or a shared
-`ANDROID_KEYSTORE_BASE64`), with matching `…_KEYSTORE_PASSWORD`,
-`…_KEY_ALIAS` and `…_KEY_PASSWORD` secrets. An APK signed with a different
-key will not install over an earlier one.
+## Releases that upgrade
+
+Android installs an update only when it is the same package, signed with
+the same key, with a version code that is not lower. Then the app's data
+(the on-phone database, the saved server, the widget, the arrival alerts
+switch) carries over untouched. The release is built so that this always
+holds:
+
+- **The version code is the commit count**, which only grows.
+  `scripts/build-android.sh` refuses a release build from a shallow clone,
+  where the count would be wrong.
+- **A release is never signed with a debug key.** Every machine has its own,
+  so nothing would install over such an APK. The build script refuses a
+  release build without `CASHBACKS_KEYSTORE`
+  (`CASHBACKS_ALLOW_DEBUG_KEY=1` builds a throwaway one), and the release
+  workflow publishes no APK without the signing secrets.
+- **Every release is checked against the one before it.** The workflow
+  downloads the last published APK and runs `scripts/check-apk.sh new.apk
+  previous.apk`: same package, same certificate, higher version code, or
+  nothing is published. Run the same script by hand before sideloading.
+- **The key can be pinned.** After the first release, commit the
+  certificate's SHA-256 (the script prints it) as
+  `android/release-cert.sha256`. From then on an APK signed with any other
+  key fails the check, on a laptop as well as in the workflow.
+- **The data upgrades itself.** The engine applies the numbered database
+  migrations when it starts, and an install from before the two modes
+  existed keeps the server it had.
+
+One-time setup: make a key, and add it as repository secrets.
+
+```bash
+keytool -genkeypair -keystore cashbacks-release.keystore -storetype PKCS12 \
+  -alias cashbacks -keyalg RSA -keysize 4096 -validity 36500
+base64 -w0 cashbacks-release.keystore   # → CASHBACKS_ANDROID_KEYSTORE_BASE64
+```
+
+| Secret | Value |
+| --- | --- |
+| `CASHBACKS_ANDROID_KEYSTORE_BASE64` | the base64 line above |
+| `CASHBACKS_ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `CASHBACKS_ANDROID_KEY_ALIAS` | `cashbacks` |
+| `CASHBACKS_ANDROID_KEY_PASSWORD` | the key password (with PKCS12, the same) |
+
+Instead of these four, the release also accepts the shared pair
+`ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` (a PKCS12
+keystore, alias `harbor`, whose key password is the store password).
+
+To build a release by hand, point the same four settings at the keystore
+file: `CASHBACKS_KEYSTORE`, `CASHBACKS_KEYSTORE_PASSWORD`,
+`CASHBACKS_KEY_ALIAS` and `CASHBACKS_KEY_PASSWORD`, then
+`scripts/build-android.sh assembleRelease`.
+
+**Keep the keystore safe, and keep it forever.** A lost key means
+uninstalling to move to the next release, and for someone running on the
+phone that deletes their data. The keystore never goes in the repository
+(`*.keystore` and `*.jks` are ignored).
+
+A debug build (`assembleDebug`) is signed with the machine's debug key and
+is for trying things: it will not install over a release, nor a release
+over it.
 
 ## Install and set up
 

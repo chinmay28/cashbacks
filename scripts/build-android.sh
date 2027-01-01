@@ -29,6 +29,25 @@ cd "$root"
 tasks=("$@")
 [ ${#tasks[@]} -gt 0 ] || tasks=(assembleDebug)
 
+# A release APK must install over the one before it. That takes a version
+# code that only grows (the commit count, so no shallow clone) and the same
+# signing key every time (so never a debug key, which differs per machine).
+# CASHBACKS_ALLOW_DEBUG_KEY=1 builds one anyway, for trying a release build.
+release=0
+for t in "${tasks[@]}"; do case "$t" in *Release*) release=1 ;; esac; done
+if [ "$release" -eq 1 ]; then
+  if [ "$(scripts/version.sh --patch 2>/dev/null)" = 0 ]; then
+    echo "build-android: the commit count is unknown (a shallow clone?), so the APK's version code would be wrong." >&2
+    echo "Fetch the full history (git fetch --unshallow) and build again." >&2
+    exit 1
+  fi
+  if [ -z "${CASHBACKS_KEYSTORE:-}" ] && [ "${CASHBACKS_ALLOW_DEBUG_KEY:-}" != 1 ]; then
+    echo "build-android: no release key (CASHBACKS_KEYSTORE). A release signed with a debug key cannot be upgraded later." >&2
+    echo "See android/README.md, or set CASHBACKS_ALLOW_DEBUG_KEY=1 to build a throwaway one." >&2
+    exit 1
+  fi
+fi
+
 version="$(scripts/version.sh)"
 patch="$(scripts/version.sh --patch)"
 ldflags="-s -w $(scripts/version.sh --ldflags)"
