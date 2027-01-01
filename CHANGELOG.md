@@ -18,6 +18,26 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.20
+
+- **The card's year, read from your statements.** Import a statement (CSV or
+  the feed) and each card on the Cards page shows its member year, the
+  annual fee as it last posted and when it is due again, and for each credit
+  what is used and the day it renews, with a list of what is coming up.
+- **Credits check themselves off.** Give a credit the words its statement
+  line holds (More → Catalog, "How it reads on a statement", such as
+  `travel credit`), and a posted credit is recorded as used and counted as
+  confirmed value. A credit paid back purchase by purchase adds up.
+- **Annual fees are read.** A fee on a statement dates the member year of a
+  card with no open date and fills in a fee you did not enter. The fee
+  review in the queue now expects the fee a year after it last posted. The
+  wordings looked for are a setting ("How an annual fee reads on a
+  statement").
+- A credit use counts in the window that holds its date, so entering a
+  card's open date later loses nothing already used.
+- The database gains migration 0005 on first start; the quickstart backs the
+  database up before it upgrades.
+
 ## v2027.1.19
 
 - **The Android app is attached** (`cashbacks-android.apk`, with its
