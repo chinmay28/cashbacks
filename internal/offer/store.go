@@ -79,6 +79,9 @@ func fromRow(r sqlite.Row) Offer {
 	}
 }
 
+// FromRows reads offers from rows of the offers table.
+func FromRows(rows []sqlite.Row) []Offer { return fromRows(rows) }
+
 func fromRows(rows []sqlite.Row) []Offer {
 	out := make([]Offer, len(rows))
 	for i, r := range rows {
