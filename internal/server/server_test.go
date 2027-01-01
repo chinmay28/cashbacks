@@ -292,6 +292,23 @@ func TestEndToEnd(t *testing.T) {
 	// Arriving at the cafe notifies once a day.
 	r.do("POST", "/places", obj{"merchant": cafe, "label": "Cafe downtown", "lat_e6": 47600000, "lon_e6": -122330000,
 		"radius_m": 150}, 200, nil)
+	var places []struct{ ID string }
+	r.do("GET", "/places", nil, 200, &places)
+	var atPlace struct {
+		Place  struct{ Label string }
+		Advice struct {
+			Merchant struct{ Name string }
+			Options  []struct {
+				Card struct{ Nickname string }
+			}
+		}
+	}
+	r.do("GET", "/places/"+places[0].ID+"/advice", nil, 200, &atPlace)
+	if atPlace.Place.Label != "Cafe downtown" || atPlace.Advice.Merchant.Name != "Sample Cafe" ||
+		len(atPlace.Advice.Options) != 1 || atPlace.Advice.Options[0].Card.Nickname != "Gold" || len(r.push.sent) != 0 {
+		t.Fatalf("advice at a place = %+v, pushes = %d", atPlace, len(r.push.sent))
+	}
+	r.do("GET", "/places/nope/advice", nil, 404, nil)
 	var arrived struct {
 		Place    *obj
 		Notified bool

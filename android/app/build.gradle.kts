@@ -57,6 +57,8 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation("androidx.work:work-runtime:2.12.0")
+    // Geofencing: Android watches for the saved places and wakes the app.
+    implementation("com.google.android.gms:play-services-location:21.4.0")
 
     testImplementation("junit:junit:4.13.2")
 }

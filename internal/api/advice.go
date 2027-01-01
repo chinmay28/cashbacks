@@ -289,6 +289,29 @@ func (a *api) adviceRoutes() {
 		return nil, a.Advice.DeletePlace(r.PathValue("id"))
 	})
 
+	// GET /places/{id}/advice is what the phone app asks when it notices,
+	// on its own, that it has reached a saved place. The phone's position
+	// never comes here: only which place. Nothing is pushed; the app shows
+	// the answer itself.
+	a.handle("GET /places/{id}/advice", func(r *http.Request) (any, error) {
+		places, err := a.Advice.Places()
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range places {
+			if p.ID != r.PathValue("id") {
+				continue
+			}
+			m, err := a.Merchants.Get(p.Merchant)
+			if err != nil {
+				return nil, err
+			}
+			adv, err := a.advise(r, &m, m.Category, 0)
+			return map[string]any{"place": p, "advice": adv}, err
+		}
+		return nil, &apiError{http.StatusNotFound, "not_found", "no such place"}
+	})
+
 	// POST /location is what a phone automation calls on arriving
 	// somewhere. At a saved place it answers with the best card and, once a
 	// day per place, sends that as a notification. The position is used for

@@ -1,5 +1,6 @@
 package io.github.chinmay28.cashbacks
 
+import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
@@ -38,11 +39,17 @@ class SetupActivity : Activity() {
     private lateinit var result: TextView
     private lateinit var openDashboard: Button
     private lateinit var addWidget: Button
+    private lateinit var arrivals: Arrivals
+    private lateinit var arrivalsCard: View
+    private lateinit var arrivalsStatus: TextView
+    private lateinit var arrivalsToggle: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setup)
-        repository = WidgetRepository(PrefsStore(this))
+        val store = PrefsStore(this)
+        repository = WidgetRepository(store)
+        arrivals = Arrivals(store, repository::config)
 
         address = findViewById(R.id.address)
         token = findViewById(R.id.token)
@@ -50,6 +57,10 @@ class SetupActivity : Activity() {
         result = findViewById(R.id.result)
         openDashboard = findViewById(R.id.open_dashboard)
         addWidget = findViewById(R.id.add_widget)
+        arrivalsCard = findViewById(R.id.arrivals_card)
+        arrivalsStatus = findViewById(R.id.arrivals_status)
+        arrivalsToggle = findViewById(R.id.arrivals_toggle)
+        arrivalsToggle.setOnClickListener { if (arrivals.enabled) turnArrivalsOff() else turnArrivalsOn() }
         findViewById<TextView>(R.id.version).text = BuildVersion.name(this)
 
         if (savedInstanceState == null) {
@@ -76,6 +87,83 @@ class SetupActivity : Activity() {
         addWidget.setOnClickListener {
             getSystemService(AppWidgetManager::class.java)
                 .requestPinAppWidget(ComponentName(this, SummaryWidgetProvider::class.java), null, null)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showArrivals()
+    }
+
+    // ---- arrival alerts ----
+
+    /** Asks for what is missing, one step at a time, then switches on. */
+    private fun turnArrivalsOn() {
+        val wanted = ArrayList<String>()
+        if (!Geofences.hasLocation(this)) {
+            wanted += Manifest.permission.ACCESS_FINE_LOCATION
+            wanted += Manifest.permission.ACCESS_COARSE_LOCATION
+        }
+        if (!ArrivalWorker.canNotify(this)) {
+            wanted += Manifest.permission.POST_NOTIFICATIONS
+        }
+        when {
+            wanted.isNotEmpty() -> requestPermissions(wanted.toTypedArray(), REQUEST_FOREGROUND)
+            // Android wants "all the time" asked for on its own, after the rest.
+            !Geofences.hasBackground(this) -> {
+                arrivalsStatus.text = getString(R.string.arrivals_background_ask)
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQUEST_BACKGROUND)
+            }
+            else -> {
+                arrivals.enabled = true
+                PlacesWorker.schedule(applicationContext)
+                showArrivals()
+                // The first fetch of the places takes a moment.
+                main.postDelayed({ if (!isDestroyed) showArrivals() }, 4000)
+            }
+        }
+    }
+
+    private fun turnArrivalsOff() {
+        arrivals.enabled = false
+        PlacesWorker.stop(applicationContext)
+        showArrivals()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            // Whatever was answered, go on only while location was allowed.
+            REQUEST_FOREGROUND -> if (Geofences.hasLocation(this)) turnArrivalsOnAfterForeground() else showArrivals(denied = true)
+            REQUEST_BACKGROUND -> if (Geofences.hasBackground(this)) turnArrivalsOn() else showArrivals(denied = true)
+        }
+    }
+
+    /** Notifications may have been refused; the alerts still go on, with a warning. */
+    private fun turnArrivalsOnAfterForeground() {
+        if (!Geofences.hasBackground(this)) {
+            arrivalsStatus.text = getString(R.string.arrivals_background_ask)
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQUEST_BACKGROUND)
+        } else {
+            arrivals.enabled = true
+            PlacesWorker.schedule(applicationContext)
+            showArrivals()
+            main.postDelayed({ if (!isDestroyed) showArrivals() }, 4000)
+        }
+    }
+
+    private fun showArrivals(denied: Boolean = false) {
+        arrivalsCard.visibility = if (repository.config() != null) View.VISIBLE else View.GONE
+        val on = arrivals.enabled
+        arrivalsToggle.text = getString(if (on) R.string.arrivals_turn_off else R.string.arrivals_turn_on)
+        val count = arrivals.places().size
+        arrivalsStatus.text = when {
+            denied || (on && !Geofences.permitted(this)) -> getString(R.string.arrivals_need_permission)
+            !on -> getString(R.string.arrivals_off)
+            !ArrivalWorker.canNotify(this) -> getString(R.string.arrivals_no_notifications)
+            arrivals.problem() != null -> arrivals.problem()
+            count == 0 -> getString(R.string.arrivals_on_none)
+            else -> resources.getQuantityString(R.plurals.arrivals_on, count, count)
         }
     }
 
@@ -112,7 +200,10 @@ class SetupActivity : Activity() {
 
         val app = applicationContext
         background.execute {
+            // Places kept from a different server are someone else's.
+            if (repository.config()?.baseUrl != config.baseUrl) arrivals.clear()
             repository.saveConfig(config)
+            if (arrivals.enabled) PlacesWorker.schedule(app)
             val outcome = repository.refresh()
             SummaryWidgetProvider.redrawAll(app)
             val message: String
@@ -142,8 +233,14 @@ class SetupActivity : Activity() {
                 save.isEnabled = true
                 show(message, ok)
                 showActions()
+                showArrivals()
             }
         }
+    }
+
+    private companion object {
+        const val REQUEST_FOREGROUND = 1
+        const val REQUEST_BACKGROUND = 2
     }
 
     private fun show(message: String, ok: Boolean) {
