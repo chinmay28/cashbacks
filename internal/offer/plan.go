@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/chinmay28/cashbacks/internal/card"
+	"github.com/chinmay28/cashbacks/internal/date"
 )
 
 // AddPlan tells the extension what to do on the offers page it has open.
@@ -29,6 +30,10 @@ type PlannedAdd struct {
 	Offer     ID     `json:"offer"`
 	IssuerRef string `json:"issuer_ref,omitempty"`
 	Title     string `json:"title"`
+	// MerchantName and Expires let the extension find the offer on a page
+	// that exposes no id.
+	MerchantName string    `json:"merchant_name"`
+	Expires      date.Date `json:"expires"`
 }
 
 // HeldOffer is an offer that is not added until the owner picks a card.
@@ -82,6 +87,11 @@ type AddReport struct {
 // picked card, and it is then planned like any other offer the next time
 // that card's offers page is open. With the AutoAdd switch off nothing is
 // planned: the owner adds the offer by hand and the next capture records it.
+//
+// An offer whose last add failed within a day is left out, so that one broken
+// add control is not pressed on every visit.
 type Planner interface {
+	// Plan reads and changes nothing. The Attempt ids of its adds are empty:
+	// an add gets its id when Ingest writes it to the add log.
 	Plan(ctx context.Context, c card.ID, now time.Time) (AddPlan, error)
 }

@@ -34,16 +34,19 @@ func (s OfferScope) Exclusive() bool { return s != ScopePerCard }
 
 // Issuer holds the switches the owner sets for one issuer.
 type Issuer struct {
-	ID   IssuerID
-	Name string
+	ID   IssuerID `json:"id"`
+	Name string   `json:"name"`
 	// OfferScope is the issuer's rule for an offer on several cards.
-	OfferScope OfferScope
+	OfferScope OfferScope `json:"offer_scope"`
 	// AutoAdd lets the extension add offers at this issuer. It starts false
 	// and the owner switches it on after checking the issuer's terms.
-	AutoAdd bool
+	AutoAdd bool `json:"auto_add"`
 	// StaleAfterDays is how old a card's last complete capture may get
 	// before the owner is reminded to open its offers page.
-	StaleAfterDays int
+	StaleAfterDays int `json:"stale_after_days"`
+	// Captures is true for an issuer the extension can read. Offers at any
+	// other issuer are typed in by hand, and its cards never go stale.
+	Captures bool `json:"captures"`
 }
 
 // ID identifies a card.
@@ -51,19 +54,27 @@ type ID string
 
 // Card is one card account.
 type Card struct {
-	ID       ID
-	Issuer   IssuerID
-	Product  string
-	Nickname string
+	ID     ID       `json:"id"`
+	Issuer IssuerID `json:"issuer"`
+	// Product names the card product, for example "Example Gold Card". A
+	// card gets the credits and earn rates recorded for its product.
+	Product  string `json:"product"`
+	Nickname string `json:"nickname"`
 	// Last4 is the last four digits as the issuer's page shows them. It is
 	// the only part of the card number that is ever stored.
-	Last4 string
+	Last4 string `json:"last4"`
 	// Owner says whose card it is, so that a second person's cards can share
 	// one installation.
-	Owner string
+	Owner string `json:"owner"`
 	// OpenedOn is zero when unknown. Anniversary-based credits need it.
-	OpenedOn  date.Date
-	AnnualFee money.Cents
+	OpenedOn  date.Date   `json:"opened_on,omitzero"`
+	AnnualFee money.Cents `json:"annual_fee_cents"`
 	// ClosedOn is zero while the card is open.
-	ClosedOn date.Date
+	ClosedOn date.Date `json:"closed_on,omitzero"`
+	// DowngradeNote is what the owner could downgrade the card to, in
+	// words. The fee review shows it.
+	DowngradeNote string `json:"downgrade_note"`
 }
+
+// Open reports whether the card is open on a day.
+func (c Card) Open(on date.Date) bool { return c.ClosedOn.IsZero() || c.ClosedOn.After(on) }

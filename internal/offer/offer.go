@@ -39,35 +39,41 @@ const (
 
 // Offer is one offer on one card.
 type Offer struct {
-	ID   ID
-	Card card.ID
+	ID   ID      `json:"id"`
+	Card card.ID `json:"card"`
 	// IssuerRef is the issuer's own id for the offer, when its page exposes
 	// one.
-	IssuerRef string
+	IssuerRef string `json:"issuer_ref,omitempty"`
 	// GroupKey is equal for the same offer on different cards of one issuer.
-	GroupKey string
-	Merchant merchant.ID
+	GroupKey string      `json:"group_key"`
+	Merchant merchant.ID `json:"merchant"`
 	// MerchantName is the merchant as the issuer spelled it.
-	MerchantName string
-	Title        string
-	Terms        string
+	MerchantName string `json:"merchant_name"`
+	Title        string `json:"title"`
+	Terms        string `json:"terms"`
 	// Category is the issuer's own grouping for the offer, such as dining
 	// or travel, when its page gives one.
-	Category string
-	Reward   Reward
+	Category string `json:"category"`
+	Reward   Reward `json:"reward"`
 	// Expires is the last day the offer can be used.
-	Expires date.Date
-	Status  Status
-	Hold    Hold
+	Expires date.Date `json:"expires"`
+	Status  Status    `json:"status"`
+	Hold    Hold      `json:"hold"`
 	// Starred is true when the owner marked this one offer as wanted. An
 	// offer is also wanted when its merchant is on the watchlist.
-	Starred bool
-	Source  Source
+	Starred bool `json:"starred"`
+	// Picked is true on the copy of a held offer that the owner chose.
+	Picked bool   `json:"picked"`
+	Source Source `json:"source"`
 	// FirstSeen and LastSeen are when the offer was first and most recently
 	// listed by a capture, or entered and edited by hand.
-	FirstSeen time.Time
-	LastSeen  time.Time
+	FirstSeen time.Time `json:"first_seen_at"`
+	LastSeen  time.Time `json:"last_seen_at"`
 	// AddedAt and UsedAt are zero until the offer reaches those states.
-	AddedAt time.Time
-	UsedAt  time.Time
+	AddedAt time.Time `json:"added_at,omitzero"`
+	UsedAt  time.Time `json:"used_at,omitzero"`
 }
+
+// Live reports whether the offer can still be used: it is available or
+// added.
+func (o Offer) Live() bool { return o.Status == StatusAvailable || o.Status == StatusAdded }

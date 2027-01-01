@@ -12,16 +12,20 @@ type ID string
 
 // Merchant is one store.
 type Merchant struct {
-	ID   ID
-	Name string
-	// Category is free text until earn rates arrive in phase 3.
-	Category string
+	ID   ID     `json:"id"`
+	Name string `json:"name"`
+	// Category is what earn rates are matched on, for example "dining". It
+	// is free text; two spellings are two categories.
+	Category string `json:"category"`
 	// Domains are the store's site hosts, used for advice while shopping
 	// online.
-	Domains []string
+	Domains []string `json:"domains"`
 	// Watch is true when the store is on the owner's watchlist. Offers and
 	// deals at a watched store count as wanted.
-	Watch bool
+	Watch bool `json:"watch"`
+	// Confirmed is false for a merchant made from a name nothing matched,
+	// until the owner has looked at it.
+	Confirmed bool `json:"confirmed"`
 }
 
 // Sighting is a merchant as some source names it.
