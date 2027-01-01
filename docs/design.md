@@ -55,19 +55,25 @@ flowchart LR
 
 | Component | Where | Responsibility | Contract | State |
 | --- | --- | --- | --- | --- |
-| date | `internal/date` | Calendar dates | `Date`, `Parse`, `AddDays`, `DaysSince` | In code, tested |
-| money | `internal/money` | Cents and basis points | `Cents`, `BasisPoints.Of` | In code, tested |
-| card | `internal/card` | Issuers and cards | `Issuer`, `Card`, `OfferScope` | Types in code |
-| merchant | `internal/merchant` | One identity per store | `Resolver` | Contract in code |
-| offer | `internal/offer` | Offers, captures, adding | `Ingestor`, `Planner`, `Service`, `Transition`, `Reward.AtRisk` | Contracts in code; the two pure rules tested |
-| queue | `internal/queue` | The ranked list | `Item`, `Source`, `Rank` | In code, tested |
-| notify | `internal/notify` | Alert policy, push transport | `Notifier`, `Policy`, `Sent` | Contract in code |
-| sqlite | `internal/sqlite` | Storage behind the contracts above | [Data model](#data-model) | Schema written |
-| api | `internal/api` | HTTP for extension, dashboard, widget | [HTTP API](#http-api) | Designed |
-| extension | `extension/` | Issuer adapters | [Extension](#extension) | Designed |
-| credit, dated | later | Credits and other dated value | [Phase 2](#phase-2-credits-and-other-dated-value) | Sketched |
-| stack, advise, plan | later | Stacking, card advice, weekly plan | [Phase 3](#phase-3-card-advice-and-stacking) | Sketched |
-| reconcile | later | Transactions against expectations | [Phase 4](#phase-4-proof-of-payoff) | Sketched |
+| date | `internal/date` | Calendar dates | `Date`, `Parse`, `AddDays`, `AddMonths` | Built, tested |
+| money | `internal/money` | Cents and basis points | `Cents`, `BasisPoints.Of`, `Parse` | Built, tested |
+| clock, ids | `internal/clock`, `internal/ids` | The injected clock; UUIDv7 ids | `Clock`, `ids.New` | Built |
+| sqlite, migrate | `internal/sqlite`, `internal/migrate` | Storage behind every store; the migration runner | `Storage` (Exec, Query, Transaction, Close) | Built, tested |
+| settings | `internal/settings` | Owner settings | `Settings`, `Load`, `Save` | Built, tested |
+| card | `internal/card` | Issuers and cards | `Store`, `MembershipYear` | Built, tested |
+| merchant | `internal/merchant` | One identity per store | `Resolver`, `Store` | Built, tested |
+| offer | `internal/offer` | Offers, captures, adding | `Ingestor`, `Planner`, `Service`, `Transition`, `Reward.AtRisk` | Built, tested with golden captures |
+| queue | `internal/queue` | The ranked list | `Item`, `Source`, `Rank` | Built, tested |
+| notify | `internal/notify` | Alert policy, push transport | `Notifier`, `Policy`, `Sent`, `Dispatcher` | Built, tested |
+| credit, dated | `internal/credit`, `internal/dated` | Credits and other dated value | [Phase 2](#phase-2-credits-and-other-dated-value) | Built, tested |
+| stack, advise | `internal/stack`, `internal/advise` | Stacking, card advice, weekly plan, places | [Phase 3](#phase-3-card-advice-and-stacking) | Built, tested |
+| reconcile | `internal/reconcile` | Transactions against expectations | [Phase 4](#phase-4-proof-of-payoff) | Built, tested |
+| catalog | `internal/catalog` | Reference data in and out as one file | `File`, `Import`, `Export` | Built, tested |
+| api | `internal/api` | HTTP for extension, dashboard, widget | [HTTP API](#http-api) | Built, tested end to end |
+| server | `internal/server`, `cmd/cashbacksd` | Composition root, scheduled jobs, the command | `New`, `Tick` | Built, tested |
+| web | `internal/web` | The dashboard, embedded in the binary | none | Built, checked in a browser |
+| extension | `extension/` | Issuer adapters | [Extension](#extension) | Built, tested on synthetic pages only |
+| android | `android/` | The home screen widget | `GET /summary` | Built, never run on a device |
 
 Packages depend downward only: `offer`, `queue` and `notify` use `card`, `merchant`, `money` and `date`, and none of those knows about storage or HTTP.
 
@@ -260,6 +266,20 @@ Everything is JSON under `/api/v1`, with a bearer token on every request. The se
 
 An error is `{"error": {"code": "...", "message": "..."}}` with a matching HTTP status. Codes are stable; messages are for people.
 
+The later phases added routes on the same rules. A list is always a JSON array, never `null`.
+
+| Area | Routes |
+| --- | --- |
+| Health | `GET /health` (the one route with no token) |
+| Offers | `GET /offers/{id}/history`, `GET /add-log` |
+| Cards | `POST /cards`, `POST /issuers` |
+| Credits | `GET /credits`, `GET POST /credit-rules`, `DELETE /credit-rules/{id}`, `POST /credit-rules/import`, `POST /credits/uses`, `DELETE /credits/uses/{id}`, `PUT /credits/enrollment` |
+| Dated items | `GET POST /dated`, `PUT DELETE /dated/{id}/done`, `DELETE /dated/{id}` |
+| Advice | `GET /advice`, `GET /plan`, `POST /purchases`, `DELETE /purchases/{id}`, `GET POST /places`, `DELETE /places/{id}`, `POST /location` |
+| Reference data | `GET POST /earn-rates`, `DELETE /earn-rates/{id}`, `PUT /earn-rates/{id}/state`, `GET /earn-states`, `GET PUT /point-values`, `DELETE /point-values/{program}`, `GET POST /deals`, `DELETE /deals/{id}`, `GET POST /layer-rules`, `DELETE /layer-rules/{id}`, `GET POST /catalog` |
+| Proof | `POST /transactions/import`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value` |
+| Settings | `GET PUT /settings` |
+
 ## Extension
 
 Manifest V3, TypeScript, for Chrome, Edge and Brave. Its host permissions are the issuers' sites and the server's address and nothing else. Advice while shopping online (A4) will need more, asked for site by site, in phase 3.
@@ -330,7 +350,7 @@ Migrations are numbered SQL files, embedded in the binary and applied in order a
 
 ## Later phases
 
-These are sketches. None of this is in code, and each contract is settled when its phase starts (D9).
+These sections are the sketches each phase started from. All three phases are now built; where the code differs from a sketch, [Decisions taken while building](#decisions-taken-while-building) says how, and the package documentation is the contract.
 
 ### Phase 2: credits and other dated value
 
@@ -359,7 +379,7 @@ type Window struct {
 func Windows(r Rule, opened, from, to date.Date) []Window
 ```
 
-- Tables: `card_products`, `credit_rules`, `credit_uses` (an amount used against one window, by hand or matched).
+- Tables: `credit_rules`, `credit_enrollments`, `credit_uses` (an amount used against one window, by hand or matched). There is no `card_products` table: a rule names its product, and applies to every card whose `product` is that name.
 - Bonus goals, rotating categories and certificates each get a small table. Fee renewals derive from `cards.opened_on` and `annual_fee_cents`.
 - Each is a `queue.Source`. Nothing in the queue, the alerts, the dashboard or the widget changes.
 - Rules are the owner's own data, entered by hand or by CSV. Nothing is copied from a catalog under a license this repository does not carry.
@@ -478,18 +498,30 @@ type Expectation struct {
 
 Capture comes before adding on purpose. Reading is harmless when it breaks; adding is the part that touches an account.
 
-## Open decisions
+## Decisions taken while building
 
-| Decision | Options | Needed by |
+| Decision | Taken | Why |
 | --- | --- | --- |
-| Which offers enter the queue | Wanted only (the design's default) or every added offer | Step 5 |
-| Picks at a one-card issuer | Hold every shared offer for a pick, with bulk pick in the dashboard (the design, as O4 asks), or a default card for offers whose merchant is not on the watchlist | Step 2 |
-| The one-card rule of each issuer | Set by the owner per issuer | Before `auto_add` goes on |
-| Push transport to Android | A self-hosted push service, or a vendor's | Step 5 |
-| First adapter | The issuer whose offers page is simplest to read | Step 4 |
-| Widget | A native Android widget, or another route | After the dashboard |
-| Location trigger | A native app, or phone automation that posts to the API | Phase 3 |
-| Transaction feed | Check each issuer for support | Phase 4 |
+| Which offers enter the queue | Wanted only; the `queue_all_added` setting switches to every added offer | The design's default, left for the owner to change |
+| Picks at a one-card issuer | Every shared offer is held for a pick. Card advice recommends the card that earns most at the store, and says nothing when no card earns more | As O4 asks; a recommendation with no basis would be a guess |
+| The one-card rule of each issuer | Set by the owner per issuer; `unknown` behaves as one card | Issuers do not document it |
+| Push transport | ntfy, self-hosted or not, by topic address. With none set up, pushes go to the server log | One HTTP request, no vendor account, an Android app exists |
+| Widget | A native Android app in `android/` that reads `GET /summary` | A web page cannot be a home screen widget |
+| Location trigger | Phone automation posts the position to `POST /location`. The server looks up saved places and does not store the position | No second native app, and no location history |
+| Transaction feed | A SimpleFIN bridge, read-only, with CSV import always available. The access address comes from the server's environment and is never stored in the database | It is a feed that cannot move money, and it needs no bank password here |
+| Portal rates | Entered by hand as deals, with a link out to a comparison page per store (`portal_link_template`) | No portal publishes its rates for programs to read |
+| Catalog of card products | None ships. The owner enters credits and earn rates, or imports a file in the format of `examples/catalog.example.json` | Nothing is copied from another product's catalog, and the terms change too often to ship |
+| Dashboard | Plain HTML, CSS and JavaScript embedded in the binary; no build step and no third-party code | One binary to deploy, and a page that loads nothing from elsewhere |
+| Composition root | `internal/server`, since `internal/stack` is the stacking package | |
+| Dated items | One `dated_items` table for bonus goals, rotations and certificates | They differ by two fields |
+| Statement matching | A known amount matches a credit of exactly that amount on the same card; an unknown amount matches a credit that names the merchant. Anything else waits for the owner | A wrong match would hide a missing credit |
+
+Still not checked against the real thing:
+
+- Every adapter's selectors and hosts are written from public descriptions of the issuer pages and marked `verified: false`. None has been run on a live page. Each needs its selectors confirmed in a browser before capture is trusted, and again before `auto_add` goes on.
+- The SimpleFIN client follows the published protocol and is tested against a fake bridge only.
+- The default portal comparison link is a guess at that site's address format.
+- The Android widget builds, passes its unit tests and lint, and has not been run on a phone.
 
 ## Risks
 

@@ -1,0 +1,45 @@
+# Reference systemd unit for the cashbacks server.
+#
+# Assumes:
+#   binary      : /usr/local/bin/cashbacksd
+#   service user: cashbacks   (useradd --system --home /var/lib/cashbacks cashbacks)
+#   database    : /var/lib/cashbacks/cashbacks.db
+#   secrets     : /etc/cashbacks/env, mode 0600, owned by root (see cashbacks.env.example)
+#
+# Install:
+#   install -m 0644 deploy/cashbacks.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now cashbacks
+
+[Unit]
+Description=cashbacks: card offers, credits and deals tracker
+Documentation=https://github.com/chinmay28/cashbacks
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cashbacks
+Group=cashbacks
+ExecStart=/usr/local/bin/cashbacksd serve
+EnvironmentFile=/etc/cashbacks/env
+Environment=CASHBACKS_DB=/var/lib/cashbacks/cashbacks.db
+Environment=CASHBACKS_BACKUP_DIR=/var/lib/cashbacks/backups
+Restart=on-failure
+RestartSec=3
+
+# The state directory is the only path the service can write.
+StateDirectory=cashbacks
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target
