@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CountRoster's palette (its apps/web/src/styles.css tokens), light;
+         values-night has the dark ones. -->
+    <color name="cashbacks_bg">#FAFAFA</color>
+    <color name="cashbacks_surface">#FFFFFF</color>
+    <color name="cashbacks_text">#1A1A1A</color>
+    <color name="cashbacks_muted">#6B7280</color>
+    <color name="cashbacks_border">#E5E7EB</color>
+    <color name="cashbacks_primary">#4ECDC4</color>
+    <color name="cashbacks_primary_ink">#06403B</color>
+    <color name="cashbacks_danger">#EF4444</color>
+    <!-- Status text on the setup screen: the primary is too pale to read on
+         a light page, so success uses its ink there. -->
+    <color name="cashbacks_ok">#06403B</color>
+
+    <color name="ic_launcher_background">#06403B</color>
+</resources>

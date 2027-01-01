@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain http is allowed because the cashbacks server listens only on its
+  private network address (a LAN or tailnet), where it is usually plain http:
+  it has no certificate it could get. The app talks to the one address typed
+  on its setup screen and nowhere else. A server behind TLS with a
+  certificate from a private CA works once that CA is installed on the
+  phone, which is why user certificates are trusted as well as the system's.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration,AcceptsUserCertificates">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

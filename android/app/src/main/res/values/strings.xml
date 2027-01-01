@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cashbacks</string>
+    <string name="tagline">Offers and credits at risk</string>
+
+    <string name="setup_intro">This app is the home-screen widget for your cashbacks server. Enter the server\'s address on your private network and its token.</string>
+    <string name="setup_address">Server address</string>
+    <string name="setup_address_hint">The address you open the dashboard at, for example http://192.168.1.20:8080. Plain http is fine on a private network.</string>
+    <string name="setup_token">Token</string>
+    <string name="setup_token_hint">The bearer token from the server\'s configuration. It is kept in this app\'s private storage on this phone.</string>
+    <string name="setup_save">Save &amp; test</string>
+    <string name="setup_testing">Asking the server…</string>
+    <string name="setup_saved">Saved. %1$s.</string>
+    <string name="setup_saved_but">Saved, but the test failed: %1$s</string>
+    <string name="setup_open_dashboard">Open dashboard</string>
+    <string name="setup_add_widget">Add the widget to the home screen</string>
+    <string name="setup_widget_hint">Or long-press the home screen, choose Widgets, and pick Cashbacks.</string>
+    <string name="setup_alerts_note">Push alerts come from the server through ntfy and show in the ntfy app, not here.</string>
+    <string name="setup_no_browser">No browser to open the dashboard with.</string>
+
+    <string name="error_url_empty">Enter the server address.</string>
+    <string name="error_url_not_http">The address must start with http:// or https://.</string>
+    <string name="error_url_invalid">That is not a server address. Try something like http://192.168.1.20:8080.</string>
+    <string name="error_token_empty">Enter the token.</string>
+    <string name="error_token_invalid">A token has no spaces or line breaks.</string>
+
+    <string name="widget_label">Cashbacks: at risk this week</string>
+    <string name="widget_description">Dollars at risk this week and the next deadline.</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_refreshing">Refreshing…</string>
+
+    <!-- The widget picker's preview. -->
+    <string name="preview_figure" translatable="false">$123</string>
+    <string name="preview_caption" translatable="false">at risk this week</string>
+    <string name="preview_next_title" translatable="false">Next: Example Store</string>
+    <string name="preview_next_when" translatable="false">2 days (Jan 12)</string>
+    <string name="preview_stale" translatable="false">1 card needs a fresh capture</string>
+    <string name="preview_status" translatable="false">Updated 14:05</string>
+</resources>

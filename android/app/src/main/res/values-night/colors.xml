@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cashbacks_bg">#18181B</color>
+    <color name="cashbacks_surface">#232327</color>
+    <color name="cashbacks_text">#F4F4F5</color>
+    <color name="cashbacks_muted">#A1A1AA</color>
+    <color name="cashbacks_border">#3F3F46</color>
+    <color name="cashbacks_ok">#4ECDC4</color>
+</resources>

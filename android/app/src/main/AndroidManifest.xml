@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The one permission: reading the summary from your cashbacks server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- WorkManager's library manifest adds WAKE_LOCK, ACCESS_NETWORK_STATE
+         and RECEIVE_BOOT_COMPLETED, which the hourly refresh needs (see the
+         README). It also asks for FOREGROUND_SERVICE, for long-running work
+         this app never starts, so that one is taken back out. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+
+    <!--
+      No backups: the preferences hold the server's bearer token, which
+      should not travel to a cloud backup or another phone. allowBackup
+      covers Android 11 and older, the two rule files everything newer.
+    -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Cashbacks">
+
+        <!-- The only screen: the server address and token. -->
+        <activity
+            android:name=".SetupActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- exported: the launcher sends APPWIDGET_UPDATE. The refresh tap
+             is an explicit intent to this class, checked in onReceive. -->
+        <receiver
+            android:name=".SummaryWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/summary_widget_info" />
+        </receiver>
+    </application>
+</manifest>
