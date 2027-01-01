@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/chinmay28/cashbacks/internal/card"
@@ -170,6 +171,15 @@ func (s *Store) sight(ctx context.Context, tx sqlite.Storage, merchants *merchan
 		m, err := merchants.Resolve(ctx, merchant.Sighting{Name: sg.MerchantName})
 		if err != nil {
 			return false, false, err
+		}
+		// The issuer's category fills in a store that has none, so that
+		// card advice knows a restaurant from a grocer. The owner's own
+		// choice is never overwritten.
+		if cat := strings.ToLower(strings.TrimSpace(sg.Category)); cat != "" {
+			err := tx.Exec(`UPDATE merchants SET category = ? WHERE id = ? AND category = ''`, cat, string(m.Merchant))
+			if err != nil {
+				return false, false, err
+			}
 		}
 		o := Offer{
 			ID: ID(ids.New()), Card: crd.ID, IssuerRef: sg.IssuerRef, GroupKey: group,

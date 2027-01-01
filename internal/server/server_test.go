@@ -247,7 +247,15 @@ func TestEndToEnd(t *testing.T) {
 	}
 
 	// Phase 3: which card at the cafe, asked the way the extension asks.
-	r.do("PATCH", "/merchants/"+cafe, obj{"domains": []string{"samplecafe.example"}, "category": "dining"}, 200, nil)
+	// The capture already said the cafe is dining.
+	var merchants []obj
+	r.do("GET", "/merchants", nil, 200, &merchants)
+	for _, m := range merchants {
+		if m["id"] == cafe && m["category"] != "dining" {
+			t.Errorf("the cafe's category = %v", m["category"])
+		}
+	}
+	r.do("PATCH", "/merchants/"+cafe, obj{"domains": []string{"samplecafe.example"}}, 200, nil)
 	var advice struct {
 		Merchant *struct{ Name string }
 		Options  []struct {
