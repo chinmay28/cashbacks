@@ -3,7 +3,7 @@
     <string name="app_name">Cashbacks</string>
     <string name="tagline">Offers and credits at risk</string>
 
-    <string name="setup_intro">This app is the home-screen widget for your cashbacks server. Enter the server\'s address on your private network and its token.</string>
+    <string name="setup_intro">This app is the home-screen widget and the arrival alerts for your cashbacks server. Enter the server\'s address on your private network and its token.</string>
     <string name="setup_address">Server address</string>
     <string name="setup_address_hint">The address you open the dashboard at, for example http://192.168.1.20:8080. Plain http is fine on a private network.</string>
     <string name="setup_token">Token</string>
@@ -15,8 +15,25 @@
     <string name="setup_open_dashboard">Open dashboard</string>
     <string name="setup_add_widget">Add the widget to the home screen</string>
     <string name="setup_widget_hint">Or long-press the home screen, choose Widgets, and pick Cashbacks.</string>
-    <string name="setup_alerts_note">Push alerts come from the server through ntfy and show in the ntfy app, not here.</string>
+    <string name="setup_alerts_note">Deadline alerts and the weekly digest come from the server through ntfy and show in the ntfy app, not here.</string>
     <string name="setup_no_browser">No browser to open the dashboard with.</string>
+
+    <string name="arrivals_title">Arrival alerts</string>
+    <string name="arrivals_intro">When you reach a store you saved under Places in the dashboard, this phone tells you which card to use there, once a day per place. Android watches for those places on the phone itself. This app never sends your position anywhere: it asks your server only about the saved place you reached.</string>
+    <string name="arrivals_turn_on">Turn on arrival alerts</string>
+    <string name="arrivals_turn_off">Turn off arrival alerts</string>
+    <string name="arrivals_off">Off.</string>
+    <plurals name="arrivals_on">
+        <item quantity="one">On. Watching %d saved place.</item>
+        <item quantity="other">On. Watching %d saved places.</item>
+    </plurals>
+    <string name="arrivals_on_none">On, but no places are saved yet. Add them in the dashboard under More, Places.</string>
+    <string name="arrivals_need_permission">Location access is needed all the time, so that a place is noticed with the app closed. Choose \"Allow all the time\" for Cashbacks in the phone\'s settings, then turn this on again.</string>
+    <string name="arrivals_background_ask">Next, choose \"Allow all the time\". Without it a place is noticed only while this screen is open.</string>
+    <string name="arrivals_no_notifications">Notifications are off for Cashbacks, so an arrival has nowhere to show. Allow them in the phone\'s settings.</string>
+    <string name="arrivals_cannot_watch">Android could not watch the places (%1$s). Check that location is on and Google Play services is installed.</string>
+    <string name="arrivals_channel">Arrival alerts</string>
+    <string name="arrivals_channel_description">Which card to use at a saved store, on arriving</string>
 
     <string name="error_url_empty">Enter the server address.</string>
     <string name="error_url_not_http">The address must start with http:// or https://.</string>

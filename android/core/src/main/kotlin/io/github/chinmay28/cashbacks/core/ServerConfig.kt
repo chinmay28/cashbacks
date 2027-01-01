@@ -11,6 +11,13 @@ data class ServerConfig(val baseUrl: String, val token: String) {
     /** The endpoint the widget reads. */
     val summaryUrl: String get() = "$baseUrl/api/v1/summary"
 
+    /** The saved places the phone watches for. */
+    val placesUrl: String get() = "$baseUrl/api/v1/places"
+
+    /** Which card to use at one saved place. [placeId] is a server id. */
+    fun placeAdviceUrl(placeId: String): String =
+        "$baseUrl/api/v1/places/${java.net.URLEncoder.encode(placeId, "UTF-8")}/advice"
+
     /** The dashboard: the server's root page. */
     val dashboardUrl: String get() = "$baseUrl/"
 

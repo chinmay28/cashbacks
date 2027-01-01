@@ -2,8 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The one permission: reading the summary from your cashbacks server. -->
+    <!-- Reading the summary, the saved places and card advice from your
+         cashbacks server. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Arrival alerts, asked for only when they are switched on. Android
+         watches for the saved places on the phone; "all the time" is what
+         lets it do so with the app closed. The app never reads or sends
+         the phone's position. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android forgets the watched places on a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- WorkManager's library manifest adds WAKE_LOCK, ACCESS_NETWORK_STATE
          and RECEIVE_BOOT_COMPLETED, which the hourly refresh needs (see the
          README). It also asks for FOREGROUND_SERVICE, for long-running work
@@ -28,7 +39,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Cashbacks">
 
-        <!-- The only screen: the server address and token. -->
+        <!-- The only screen: the server address and token, and the
+             arrival alerts switch. -->
         <activity
             android:name=".SetupActivity"
             android:exported="true"
@@ -51,6 +63,21 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/summary_widget_info" />
+        </receiver>
+
+        <!-- Not exported: only Android's geofencing, holding this app's own
+             pending intent, can reach it. -->
+        <receiver
+            android:name=".ArrivalReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".RestartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>
