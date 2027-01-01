@@ -29,10 +29,8 @@ import (
 	"github.com/chinmay28/cashbacks/internal/reconcile"
 	"github.com/chinmay28/cashbacks/internal/server"
 	"github.com/chinmay28/cashbacks/internal/sqlite"
+	"github.com/chinmay28/cashbacks/internal/version"
 )
-
-// version is set at build time with -ldflags "-X main.version=...".
-var version = "dev"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -57,7 +55,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	}
 	switch args[0] {
 	case "version":
-		fmt.Fprintln(stdout, version)
+		fmt.Fprintln(stdout, version.String())
 		return nil
 	case "serve":
 		cfg, err := parse(args[1:], getenv, stderr)
@@ -142,7 +140,7 @@ func serve(ctx context.Context, c config, stderr io.Writer) error {
 	}
 	defer db.Close()
 
-	opts := server.Options{Token: c.token, Version: version, PublicURL: c.publicURL, Logger: log}
+	opts := server.Options{Token: c.token, Version: version.String(), PublicURL: c.publicURL, Logger: log}
 	if c.ntfyURL != "" {
 		n, err := notify.ParseNtfy(c.ntfyURL, c.ntfyToken)
 		if err != nil {
@@ -177,7 +175,7 @@ func serve(ctx context.Context, c config, stderr io.Writer) error {
 	go app.Run(ctx, time.Minute)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
-	log.Info("listening", "addr", c.listen, "db", c.db, "version", version, "feed", c.feedURL != "", "push", c.ntfyURL != "")
+	log.Info("listening", "addr", c.listen, "db", c.db, "version", version.String(), "feed", c.feedURL != "", "push", c.ntfyURL != "")
 	select {
 	case err := <-failed:
 		return err
