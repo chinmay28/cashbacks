@@ -18,7 +18,7 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
-## v2027.1.17
+## v2027.1.18
 
 The first release.
 

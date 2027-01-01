@@ -41,6 +41,9 @@ class FakeServer : AutoCloseable {
     var reply: Reply = Reply(200, "{}")
     val requests = CopyOnWriteArrayList<Request>()
 
+    @Volatile
+    private var closed = false
+
     private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     val url: String = "http://127.0.0.1:${socket.localPort}"
 
@@ -49,6 +52,12 @@ class FakeServer : AutoCloseable {
             val client = try {
                 socket.accept()
             } catch (e: SocketException) {
+                break
+            }
+            // A connection can still be handed over while close() is under
+            // way; a closed server answers nobody.
+            if (closed) {
+                client.close()
                 break
             }
             try {
@@ -97,9 +106,12 @@ class FakeServer : AutoCloseable {
         out.flush()
     }
 
+    /** Stops listening. When this returns, a connection to [url] is refused. */
     override fun close() {
+        closed = true
         socket.close()
         thread.interrupt()
+        thread.join(5_000)
     }
 
     companion object {
