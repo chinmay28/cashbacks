@@ -38,6 +38,8 @@ const fmtDate = (s) => {
 const fmtTime = (s) => (s ? new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
 const daysLeft = (n) => (n < 0 ? "no deadline" : n === 0 ? "today" : n === 1 ? "1 day left" : `${n} days left`);
 const words = (s) => String(s || "").replace(/_/g, " ");
+// Only web addresses become links; anything else typed into a deal stays text.
+const safeLink = (u) => /^https?:\/\//i.test(u || "");
 const byId = (items) => Object.fromEntries(items.map((x) => [x.id, x]));
 const cardName = (c) => (c ? `${c.nickname || c.product || c.issuer} ··${c.last4}` : "");
 
@@ -448,8 +450,8 @@ async function adviseView() {
       h("span", { class: "chip " + (o.status === "added" ? "chip--primary" : "chip--warn") }, o.status === "added" ? "added" : "not added")))),
     r.deals.length > 0 && section("Deals here", r.deals.map((d) => h("div", { class: "card row" },
       h("div", { class: "grow" }, h("div", { class: "title" }, `${layerName[d.kind]}: ${d.source}`), h("div", { class: "muted" }, d.note + (d.ends ? ` · until ${fmtDate(d.ends)}` : ""))),
-      d.url && h("a", { class: "btn", href: d.url, target: "_blank", rel: "noopener noreferrer" }, "Open")))),
-    r.portal_link && h("p", {}, h("a", { class: "btn", href: r.portal_link, target: "_blank", rel: "noopener noreferrer" }, "Compare portal rates for this store")),
+      safeLink(d.url) && h("a", { class: "btn", href: d.url, target: "_blank", rel: "noopener noreferrer" }, "Open")))),
+    safeLink(r.portal_link) && h("p", {}, h("a", { class: "btn", href: r.portal_link, target: "_blank", rel: "noopener noreferrer" }, "Compare portal rates for this store")),
   ];
 
   const planList = plan.map((p) => h("article", { class: "card" },

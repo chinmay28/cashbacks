@@ -21,30 +21,30 @@ const CSS = `
   position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
   width: 280px; box-sizing: border-box; padding: 12px 14px;
   font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #1b1f24; background: #ffffff; border: 1px solid #d5dae1; border-radius: 10px;
+  color: #1a1a1a; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;
   box-shadow: 0 6px 24px rgba(16, 24, 40, 0.14);
 }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .name { font-weight: 600; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #8a94a3; }
-.dot.ok { background: #1a7f4b; } .dot.busy { background: #b7791f; } .dot.bad { background: #b42318; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #6b7280; }
+.dot.ok { background: #4ecdc4; } .dot.busy { background: #d97706; } .dot.bad { background: #ef4444; }
 p { margin: 4px 0; }
-.muted { color: #5b6573; }
-.warn { color: #8a5a00; }
-.bad { color: #b42318; }
+.muted { color: #6b7280; }
+.warn { color: #92400e; }
+.bad { color: #ef4444; }
 ul { margin: 4px 0 4px 18px; padding: 0; }
 button {
-  font: inherit; color: inherit; background: #f3f5f8; border: 1px solid #d5dae1;
+  font: inherit; color: inherit; background: #fafafa; border: 1px solid #e5e7eb;
   border-radius: 6px; padding: 3px 9px; cursor: pointer;
 }
-button:hover { background: #e9edf2; }
-button.x { border: none; background: none; padding: 0 4px; font-size: 16px; line-height: 1; color: #5b6573; }
+button:hover { background: #f3f4f6; }
+button.x { border: none; background: none; padding: 0 4px; font-size: 16px; line-height: 1; color: #6b7280; }
 .actions { margin-top: 8px; display: flex; gap: 6px; }
 @media (prefers-color-scheme: dark) {
-  .box { color: #e6e9ee; background: #1c2128; border-color: #363d47; }
-  .muted { color: #9aa4b2; } .warn { color: #e0b252; } .bad { color: #f0857b; }
-  button { background: #2a313a; border-color: #363d47; } button:hover { background: #333b46; }
-  button.x { background: none; color: #9aa4b2; }
+  .box { color: #f4f4f5; background: #232327; border-color: #3f3f46; }
+  .muted { color: #a1a1aa; } .warn { color: #fde68a; } .bad { color: #f87171; }
+  button { background: #18181b; border-color: #3f3f46; } button:hover { background: #3f3f46; }
+  button.x { background: none; color: #a1a1aa; }
 }
 `;
 
