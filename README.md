@@ -2,7 +2,7 @@
 
 A self-hosted tool that tracks card-linked offers, recurring credits and stacking deals across many credit cards, says what to use before it expires, which card to use where, and whether the credit actually posted.
 
-**Status: all four phases are built and tested.** The browser extension's issuer adapters have only been run on synthetic pages, and the Android widget has not been run on a phone. See [what is not checked yet](docs/design.md#decisions-taken-while-building).
+**Status: all four phases are built and tested.** The browser extension's issuer adapters have only been run on synthetic pages, and the Android app has not been run on a phone. See [what is not checked yet](docs/design.md#decisions-taken-while-building).
 
 - [Requirements](docs/requirements.md)
 - [Design](docs/design.md)
@@ -14,12 +14,24 @@ A self-hosted tool that tracks card-linked offers, recurring credits and stackin
 | Server | `cmd/cashbacksd`, `internal/` | One Go binary: database, API, dashboard, alerts, scheduled jobs |
 | Dashboard | `internal/web` | Queue, offers, credits, card advice, cards, catalog, statements. Embedded in the binary |
 | Browser extension | [`extension/`](extension/README.md) | Reads the offers pages you open, adds offers when you switch that on, shows the best card on a store's site |
-| Android widget | [`android/`](android/README.md) | Dollars at risk this week and the next deadline, on the home screen |
+| Android app | [`android/`](android/README.md) | The dashboard on the phone, running there or connected to a server; a home-screen widget; alerts naming the card to use on reaching a saved store |
 
-## Run it
+## Install it
+
+On a Linux machine with systemd (a Raspberry Pi will do), one command installs the server as a service, makes the API token and prints it once:
 
 ```sh
-go build -o cashbacksd ./cmd/cashbacksd
+curl -fsSL https://raw.githubusercontent.com/chinmay28/cashbacks/main/scripts/quickstart.sh | sudo bash
+```
+
+Run it again to upgrade: it builds the new version while the old one serves, backs the database up, swaps, checks `/api/v1/health`, and puts the old version and database back if the check fails. `CASHBACKS_INSTALL=release` downloads a prebuilt binary instead of building; `--uninstall` removes the service and keeps the data. The settings are at the top of [`scripts/quickstart.sh`](scripts/quickstart.sh).
+
+The dashboard is installable as an app from a browser when it is served over https (Tailscale Serve or a reverse proxy in front of it). The [Android app](android/README.md) needs neither, and can also run with no server at all.
+
+## Run it by hand
+
+```sh
+go build -ldflags "$(scripts/version.sh --ldflags)" -o cashbacksd ./cmd/cashbacksd
 export CASHBACKS_TOKEN="$(openssl rand -hex 24)"   # the extension, dashboard and widget all use it
 ./cashbacksd serve --db ./cashbacks.db --zone America/Los_Angeles
 ```
@@ -39,7 +51,11 @@ Open <http://127.0.0.1:8484> and paste the token. The server listens on loopback
 | | `CASHBACKS_TOKEN` | | The API token, at least 16 characters. Required |
 | | `CASHBACKS_SIMPLEFIN_URL` | | A SimpleFIN access address for a read-only transaction feed. Optional; CSV import works without it |
 
-The two secrets are read from the environment or a file only, so they never show in a process list. [`deploy/`](deploy/) has a systemd unit.
+The two secrets are read from the environment or a file only, so they never show in a process list. [`deploy/`](deploy/) has a reference systemd unit; the quickstart writes its own.
+
+### Versions
+
+A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build clock: the month it was committed (UTC) and the repository's commit count. [`scripts/version.sh`](scripts/version.sh) assembles it, `cashbacksd version` and `/api/v1/health` report it, and the dashboard shows it at the foot of the page. A build without the stamp reports patch 0. Releases are cut from [`CHANGELOG.md`](CHANGELOG.md): a commit on `main` whose version has a section there is published with the server binaries and the Android APK.
 
 ### First steps
 
@@ -47,7 +63,8 @@ The two secrets are read from the environment or a file only, so they never show
 2. Under **Cards**, set each card's product name, open date and fee.
 3. Under **More → Catalog**, enter that product's credits and earn rates, or import a file shaped like [`examples/catalog.example.json`](examples/catalog.example.json). No catalog ships with the app.
 4. Star the offers you mean to use. The queue, the alerts and the widget follow from there.
-5. Under **More → Statements**, import a card's CSV export now and then. Used offers and credits are matched to the credits that posted, and the ones that did not are flagged.
+5. Under **More → Places**, save the stores you visit, and switch on arrival alerts in the Android app: on reaching one, the phone names the card to use.
+6. Under **More → Statements**, import a card's CSV export now and then. Used offers and credits are matched to the credits that posted, and the ones that did not are flagged.
 
 ## Layout
 
@@ -64,15 +81,18 @@ The two secrets are read from the environment or a file only, so they never show
 | `internal/stack`, `advise` | Phase 3: deals and stacking rules; which card, the weekly plan, places |
 | `internal/reconcile` | Phase 4: transaction import, matching, value against the fee |
 | `internal/catalog` | Reference data in and out as one file |
-| `internal/api`, `server`, `web` | HTTP API; composition root and scheduled jobs; the dashboard |
-| `extension/`, `android/` | The browser extension and the widget app |
+| `internal/api`, `server`, `web` | HTTP API; composition root and scheduled jobs; the dashboard, installable as a PWA |
+| `internal/version` | The calendar version, stamped at link time |
+| `cmd/cashbacksd`, `cmd/cashbacks-engine` | The server; the same server as the Android app launches it on the phone |
+| `scripts/` | `quickstart.sh` (install and upgrade), `version.sh`, `build-android.sh` |
+| `extension/`, `android/` | The browser extension and the Android app |
 
 ## Develop
 
 ```sh
 go vet ./... && go test ./...                                   # server, Go 1.26 or later
 (cd extension && npm ci && npm run typecheck && npm test && npm run build)
-(cd android && ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug)
+scripts/build-android.sh :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ```
 
 The server's one dependency beyond the standard library is `modernc.org/sqlite`, a pure Go SQLite, so the binary builds without a C compiler.

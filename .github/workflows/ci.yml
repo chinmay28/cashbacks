@@ -1,7 +1,7 @@
 name: CI
 
-# Tests the three parts of the project: the Go server, the browser
-# extension and the Android widget app.
+# Tests the three parts of the project: the Go server (and the engine the
+# phone app runs), the browser extension and the Android app.
 
 on:
   push:
@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version's patch number is the commit count
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -28,7 +30,14 @@ jobs:
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - run: go test -race ./...
-      - run: go build -o /dev/null ./cmd/cashbacksd
+      - name: Build the server, stamped, and check its version
+        run: |
+          set -euo pipefail
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w $(scripts/version.sh --ldflags)" -o cashbacksd ./cmd/cashbacksd
+          test "$(./cashbacksd version)" = "$(scripts/version.sh)"
+      - run: go build -o /dev/null ./cmd/cashbacks-engine
+      - name: The installer parses
+        run: bash -n scripts/quickstart.sh
 
   extension:
     name: Extension
@@ -49,21 +58,25 @@ jobs:
       - run: npm run build
 
   android:
-    name: Android widget
+    name: Android app
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # versionCode is the commit count
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+      # Builds the Go engine into the app first, and a copy for this
+      # machine, so that the JVM tests drive the real engine.
+      - run: scripts/build-android.sh :core:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: cashbacks-widget-debug-apk
+          name: cashbacks-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

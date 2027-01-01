@@ -29,6 +29,7 @@
       covers Android 11 and older, the two rule files everything newer.
     -->
     <application
+        android:name=".CashbacksApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -39,17 +40,26 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Cashbacks">
 
-        <!-- The only screen: the server address and token, and the
-             arrival alerts switch. -->
+        <!-- The app: the dashboard in a web view. It handles rotation and
+             the like itself, so that the page is not reloaded for them. -->
         <activity
-            android:name=".SetupActivity"
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The first screen and the app's settings: where the data is
+             kept, the widget and the arrival alerts. -->
+        <activity
+            android:name=".SetupActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- exported: the launcher sends APPWIDGET_UPDATE. The refresh tap
              is an explicit intent to this class, checked in onReceive. -->

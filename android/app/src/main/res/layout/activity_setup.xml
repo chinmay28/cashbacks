@@ -52,12 +52,80 @@
             android:textColor="@color/cashbacks_muted"
             android:textSize="14sp" />
 
+        <TextView
+            android:id="@+id/mode_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/cashbacks_text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <!-- Choice one: the engine on this phone. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/setup_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/mode_phone_title"
+                android:textColor="@color/cashbacks_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/phone_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/mode_phone_text"
+                android:textColor="@color/cashbacks_muted"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/use_phone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/setup_button_secondary"
+                android:minHeight="48dp"
+                android:stateListAnimator="@null"
+                android:text="@string/mode_phone_use"
+                android:textAllCaps="false"
+                android:textColor="@color/cashbacks_text"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <!-- Choice two: a server elsewhere. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/setup_card"
             android:orientation="vertical"
             android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/mode_server_title"
+                android:textColor="@color/cashbacks_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="12dp"
+                android:text="@string/mode_server_text"
+                android:textColor="@color/cashbacks_muted"
+                android:textSize="13sp" />
 
             <TextView
                 android:layout_width="wrap_content"

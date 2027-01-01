@@ -1,22 +1,106 @@
 # Cashbacks for Android
 
-A home-screen widget for a cashbacks server (requirement S3): the dollars at
-risk this week and the next deadline, read from `GET /api/v1/summary`.
+The cashbacks dashboard as a phone app, with a home-screen widget and
+arrival alerts. It runs one of two ways, chosen on its first screen and
+changed later under **More → Settings → App settings**:
 
-The app is the widget and one setup screen. It holds no offers and makes no
-decisions; the server ranks the queue and the widget shows its summary.
+- **Run on this phone.** The server itself runs on the phone, as a child
+  process of the app, with its database in the app's private storage. No
+  server and no network are needed. You enter offers and credits yourself:
+  the browser extension needs a server to send captures to, and so do ntfy
+  pushes and the SimpleFIN feed.
+- **Connect to a server.** The app shows the dashboard of a cashbacks server
+  on your private network, given its address and token.
+
+Each mode keeps its own data, and switching touches neither: the server's
+address and token stay saved while the phone is in use, and the phone's
+database stays on disk while a server is.
 
 ```
-SetupActivity ── server address + token ──> private preferences
-                                                  │
-RefreshWorker (hourly, and on a tap) ── GET /api/v1/summary ──> last good summary
-                                                  │
-SummaryWidgetProvider ── draws what is stored ──> home screen
+MainActivity (WebView) ── the dashboard, same page either way
+      │                         ▲
+      │ asks                    │ http://127.0.0.1:<port>   or   http://your-server:8484
+      ▼                         │
+Connection ── this phone ──> EngineHost ── starts ──> libcashbacks_engine.so (the Go server)
+      │   └── a server ────> the saved address and token
+      │
+      ├── RefreshWorker ── GET /api/v1/summary ──> SummaryWidgetProvider (home screen)
+      └── PlacesWorker ─── GET /api/v1/places ───> Android geofencing
+                                                        │ on entering a saved place
+          ArrivalWorker ── GET /api/v1/places/{id}/advice ──> a notification: which card to use
 ```
 
-**Push alerts are not this app's job.** The server pushes the weekly digest
-and the lead-time alerts through ntfy, and the ntfy Android app shows them.
-This app asks for no notification permission.
+Nothing here decides anything about offers. The server (on the phone or
+elsewhere) ranks the queue and picks the card; the app shows its answers.
+
+## The engine on the phone
+
+`cmd/cashbacks-engine` is the server with a launcher contract: flags for the
+data directory and time zone, the launch's secret in the environment, one
+`CASHBACKS_ENGINE_READY {"port":…}` line on stdout once it listens on
+loopback, and exit when its stdin closes. `scripts/build-android.sh` builds
+it as a static `linux/arm64` binary into `app/src/main/jniLibs/arm64-v8a/`
+under the name `libcashbacks_engine.so`: Android lets an app run a binary
+from its native library directory and nowhere else.
+
+- **The secret is the API token.** The app makes a new 64-character secret
+  for each launch and hands it to the engine; the page, the widget and the
+  arrival alerts use it as the bearer token. Nothing is typed.
+- **The engine cannot outlive the app.** It exits when its stdin closes,
+  which happens however the app process ends.
+- **It runs while the app process does**: while the app is open, and for
+  the moments a widget refresh or an arrival needs it. The server's
+  once-a-minute jobs (marking offers expired, and so on) therefore run when
+  the app does; dates are reckoned on every request, so nothing shown is
+  stale.
+- **The time zone is passed in**, since Go cannot read Android's. A zone
+  change restarts the engine.
+- **arm64 only.** On x86_64 (emulators, ChromeOS) Android's seccomp filter
+  kills the legacy system calls that the pure-Go SQLite's C runtime makes,
+  and the patch that avoids them is not carried here. An APK with the
+  engine inside installs only on arm64; one built without it
+  (`./gradlew assembleDebug` alone) installs anywhere and can only connect
+  to a server.
+- **Its data is not in Android's cloud backup** (`allowBackup="false"`): a
+  live SQLite file copied mid-write is not a backup. Uninstalling the app
+  deletes it. Export the catalog from the dashboard if you want a copy of
+  the rules you entered; a fuller export is not built.
+
+## The page and the token
+
+The web view loads one origin, the engine's or the server's, and opens any
+other link in the browser. That is what makes it safe to hand the page its
+token: the dashboard asks `window.CashbacksNative.token()` instead of
+showing its sign-in form, and the bridge answers only while the page on
+screen is on that origin. The bridge has two more calls: `openSetup()` for
+the settings screen, and `saveFile(name, text)`, which lets you pick where
+an export is saved, since a web view cannot download a blob.
+
+An intent may name a page to open (`#/advise`, from an arrival
+notification). Only a plain fragment is accepted, so nothing from outside
+can send the web view to another address.
+
+## Arrival alerts
+
+Off until switched on in the app's settings. Then:
+
+1. The app fetches the places you saved in the dashboard (**More →
+   Places**: a store, a latitude, a longitude and a radius) and hands them
+   to Android's geofencing (Google Play services).
+2. Android watches for them on the phone. On entering one it wakes the app
+   with that place's id.
+3. The app asks `GET /api/v1/places/{id}/advice` and shows a notification:
+   the card to use, the layers that stack, and roughly what comes back on
+   $100. Once a day per place; a store where no card earns stays quiet.
+
+**The app never reads the phone's position and never sends it anywhere.**
+The only thing that leaves the phone is the id of the saved place reached,
+to your own server, and on the phone not even that.
+
+It needs "Allow all the time" location access (so that a place is noticed
+with the app closed), notification permission, and Google Play services.
+Android forgets the watched places on a restart and on an app update; the
+app hands them over again. Places are fetched again twice a day.
 
 ## What the widget shows
 
@@ -27,11 +111,11 @@ This app asks for no notification permission.
 | Stale cards | `1 card needs a fresh capture` | Hidden when every card is fresh. |
 | Status | `Updated 14:05` | Or `Server unreachable · last updated Jan 10, 14:05`, `Token rejected · …`, `Unexpected server reply · …`. |
 
-- **Tap the widget** to open the dashboard (the server's root page) in the
-  browser. Before a server is set, the tap opens the setup screen.
+- **Tap the widget** to open the app.
 - **Tap the refresh arrow** to fetch now.
-- It refreshes **hourly** while it is on the home screen, and only when the
-  phone has a network (WorkManager; Android may delay a run to save battery).
+- It refreshes **hourly** while it is on the home screen (WorkManager;
+  Android may delay a run to save battery). Connected to a server, a refresh
+  waits for a network; on the phone it needs none.
 - **When the server can't be reached** the widget keeps the last good
   summary and says when it is from. The days-left count on a kept summary
   moves with the phone's date, so `2 days` becomes `tomorrow` overnight.
@@ -42,14 +126,21 @@ This app asks for no notification permission.
 ## Build
 
 ```bash
-cd android
-./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-# → app/build/outputs/apk/debug/app-debug.apk
+scripts/build-android.sh                      # the engine, then assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
 
-./gradlew --no-daemon -PcoreOnly :core:test   # the rules and the words; no Android SDK
+scripts/build-android.sh :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+
+cd android && ./gradlew --no-daemon -PcoreOnly :core:test   # the rules and the words; no Android SDK
 ```
 
-Needs JDK 17 or newer and the Android SDK: platform `android-36` and
+The script builds the engine for the phone and a copy for this machine (so
+that the JVM tests drive the real engine through the real launcher), then
+runs Gradle with the version from `scripts/version.sh`: `versionName` is
+the calendar version and `versionCode` the commit count, which only grows.
+
+Needs Go, and no NDK and no Node: the engine is pure Go and the dashboard
+has no build step. Needs JDK 17 or newer and the Android SDK: platform `android-36` and
 build-tools `35.0.0`. Point Gradle at the SDK with `ANDROID_HOME`, or with
 `sdk.dir=…` in `local.properties` (not committed). From nothing:
 
@@ -64,74 +155,80 @@ cmdline-tools/latest/bin/sdkmanager --sdk_root=/opt/android-sdk \
 export ANDROID_HOME=/opt/android-sdk
 ```
 
-A release build (`:app:assembleRelease`) is signed with the key named by
-`CASHBACKS_KEYSTORE`, `CASHBACKS_KEYSTORE_PASSWORD`, `CASHBACKS_KEY_ALIAS`
-and `CASHBACKS_KEY_PASSWORD`; without them it is signed with the debug key.
-`-Pcashbacks.versionName=…` and `-Pcashbacks.versionCode=…` set the version.
+A release build (`scripts/build-android.sh assembleRelease`) is signed with
+the key named by `CASHBACKS_KEYSTORE`, `CASHBACKS_KEYSTORE_PASSWORD`,
+`CASHBACKS_KEY_ALIAS` and `CASHBACKS_KEY_PASSWORD`; without them it is
+signed with the debug key. The release workflow takes the keystore from the
+`CASHBACKS_ANDROID_KEYSTORE_BASE64` secret (or a shared
+`ANDROID_KEYSTORE_BASE64`), with matching `…_KEYSTORE_PASSWORD`,
+`…_KEY_ALIAS` and `…_KEY_PASSWORD` secrets. An APK signed with a different
+key will not install over an earlier one.
 
 ## Install and set up
 
-1. Install the APK: `adb install -r app/build/outputs/apk/debug/app-debug.apk`,
+1. Install the APK: `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`,
    or open the file on the phone (allow "install unknown apps" for your
    browser or file manager).
-2. Open **Cashbacks**. Enter the server address (the one you open the
-   dashboard at, for example `http://192.168.1.20:8080`; a bare
-   `pi.local:8080` means http) and the server's bearer token.
-3. **Save & test** stores both and asks the server for a summary. It
-   answers with the headline the widget will show, or with what went wrong.
-4. **Add the widget to the home screen**, or long-press the home screen,
-   choose Widgets and pick Cashbacks.
+2. Open **Cashbacks** and choose **Use this phone**, or enter a server's
+   address (the one you open the dashboard at, for example
+   `http://192.168.1.20:8484`; a bare `pi.local:8484` means http) and its
+   token, and **Save & test**. Either answers with what went wrong if it
+   did not work.
+3. **Open Cashbacks** for the dashboard. **Add the widget to the home
+   screen** and **Turn on arrival alerts** are on the same screen.
 
-The phone must be able to reach the server: on the same network, or on the
-same tailnet.
+For a server, the phone must be able to reach it: on the same network, or
+on the same tailnet.
 
 ## Permissions and privacy
 
-- **`INTERNET` is the only permission the app declares**, and the only one
-  its own code uses. It makes one kind of request:
-  `GET {server}/api/v1/summary` with `Authorization: Bearer <token>`, to the
-  address on the setup screen. Ten-second timeouts; redirects are not
-  followed, so the token goes nowhere else.
-- **WorkManager adds three more to the built APK** through its library
-  manifest: `WAKE_LOCK` (to finish a refresh), `ACCESS_NETWORK_STATE` (to
-  wait for a network) and `RECEIVE_BOOT_COMPLETED` (to keep the hourly
-  refresh after a restart). All are install-time permissions with no
-  prompt. Its `FOREGROUND_SERVICE` is removed in the manifest, since the app
-  starts no foreground work. `aapt2 dump badging app-debug.apk` lists them.
-- **Cleartext http is allowed** (`res/xml/network_security_config.xml`)
-  because the server listens only on its private network address, where it
-  is usually plain http. https works too, including a certificate from a
-  private CA installed on the phone.
-- **The token is kept in the app's private preferences** (`MODE_PRIVATE`),
-  not in `EncryptedSharedPreferences`: `androidx.security:security-crypto`
-  is deprecated, and the token is a bearer token for a server on your own
-  network. Other apps cannot read it; `allowBackup="false"` and
-  the backup rule files keep it out of cloud backups and device transfers. Someone with root on the phone can.
-- The token never appears in a log line or an error message.
-- The app follows the project's safety rules by doing very little: it reads
-  one summary, writes nothing to the server, stores no bank credentials and
-  buys nothing.
+| Permission | Why |
+| --- | --- |
+| `INTERNET` | The page, the summary, the places and the advice: from the engine on loopback, or from the server at the address you gave. Redirects are not followed, so the token goes nowhere else. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | Arrival alerts, asked for only when you switch them on. Android's geofencing does the watching; the app receives a place's id, not a position. |
+| `POST_NOTIFICATIONS` | The arrival notification. Asked for with the above. |
+| `RECEIVE_BOOT_COMPLETED` | To hand the places to Android again after a restart, and to keep the hourly widget refresh. |
+| `WAKE_LOCK`, `ACCESS_NETWORK_STATE` | Added by WorkManager: to finish a background job, and to wait for a network. |
+
+- **Cleartext http is allowed** (`res/xml/network_security_config.xml`):
+  the engine is on loopback, and a server on a private network is usually
+  plain http. https works too, including a certificate from a private CA
+  installed on the phone.
+- **A server's token is kept in the app's private preferences**
+  (`MODE_PRIVATE`). Other apps cannot read it; backups and device transfers
+  do not carry it. Someone with root on the phone can read it.
+- No token appears in a log line or an error message.
+- The app follows the project's safety rules: it stores no bank
+  credentials, and it buys nothing and adds no offers.
 
 ## How the pieces fit
 
 | Piece | Role |
 | --- | --- |
-| `:core` `Summary`, `SummaryParser`, `Json` | The wire contract and a small JSON reader. Unknown fields are ignored. |
-| `:core` `WidgetState`, `WidgetText` | Which state the widget is in, and every word it shows. |
-| `:core` `Money`, `ServerConfig` | Dollars from cents; the server address and token rules. |
-| `SummaryClient` | The one HTTP request (`HttpURLConnection`). |
-| `WidgetRepository`, `KeyValueStore` | Settings, the last good summary and its time, the latest problem. |
-| `RefreshWorker` | The hourly refresh and the one-off refresh (WorkManager, network-constrained). |
-| `SummaryWidgetProvider` | Draws the widget (RemoteViews) from what is stored; taps. |
-| `SetupActivity` | The address and token, Save & test. |
+| `:core` `AppMode`, `ModeSwitch`, `Origins` | Which mode a launch lands in; same-origin and page-address rules. |
+| `:core` `EngineCommand`, `ReadyLine` | The Kotlin half of the engine's launcher contract. |
+| `:core` `Summary`, `WidgetState`, `WidgetText`, `Money` | The summary's wire contract, the widget's state and every word it shows. |
+| `:core` `Place`, `ArrivalAdvice`, `ArrivalText`, `ArrivalLog` | Saved places, the advice on reaching one, its words, and the once-a-day rule. |
+| `:core` `ServerConfig`, `Json` | Address and token rules; a small JSON reader. |
+| `engine/EngineProcess`, `EngineHost` | One engine child process; its lifetime for the app. |
+| `Connection` | The one place that knows the mode. Everything else asks it where to send requests. |
+| `MainActivity` | The dashboard in a web view, the bridge, and the screen shown when it cannot load. |
+| `SetupActivity` | The first screen and settings: mode, widget, arrival alerts. |
+| `WidgetRepository`, `RefreshWorker`, `SummaryWidgetProvider` | The widget: fetch, keep the last good summary, draw. |
+| `Arrivals`, `Geofences`, `PlacesWorker`, `ArrivalReceiver`, `ArrivalWorker` | Arrival alerts. |
 
 ## Tests
 
-- `core/src/test`: table tests for the JSON reader, the summary parser, money,
-  the address rules and the widget's words in every state. Plain JVM.
-- `app/src/test`: JVM unit tests. `SummaryClientTest` runs the client against
-  a loopback HTTP server (the header, error bodies, timeouts, redirects);
-  `WidgetRepositoryTest` runs fetch, store and words end to end, including
-  the server going away.
-- There are no instrumented tests: the widget's layout and WorkManager
-  scheduling are checked on a phone by hand.
+- `core/src/test`: table tests for the mode and origin rules, the launcher
+  contract, the JSON reader, the parsers, money, the address rules, and the
+  widget's and the arrival notification's words. Plain JVM.
+- `app/src/test`: JVM unit tests. `EngineProcessTest` runs the launcher
+  against stand-in engines that keep or break the contract, and against the
+  real engine built for this machine. `SummaryClientTest` runs the client
+  against a loopback HTTP server. `WidgetRepositoryTest` and `ArrivalsTest`
+  run fetch, store and words end to end, including the server going away.
+- `cmd/cashbacks-engine` has Go tests for its half of the contract.
+- **Nothing here has been run on a phone or an emulator.** There are no
+  instrumented tests. The web view, the engine starting under Android, the
+  widget's layout, geofencing and the permission prompts are unchecked
+  until someone installs the APK.

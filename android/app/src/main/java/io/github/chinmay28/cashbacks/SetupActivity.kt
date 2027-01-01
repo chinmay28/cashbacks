@@ -3,10 +3,8 @@ package io.github.chinmay28.cashbacks
 import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
-import android.content.Intent
-import android.net.Uri
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +15,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import io.github.chinmay28.cashbacks.core.ServerConfig
+import io.github.chinmay28.cashbacks.core.Start
 import io.github.chinmay28.cashbacks.core.WidgetText
 import java.time.Instant
 import java.time.ZoneId
@@ -24,14 +23,17 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * The app's one screen: the server address and token, and "Save & test",
- * which stores them and asks the server for a summary. Everything else the
- * app does happens in the widget.
+ * The first screen and the app's settings: where Cashbacks keeps its data
+ * (this phone, or a server at an address with a token), the widget and the
+ * arrival alerts. Choosing tests the choice by asking it for a summary.
  */
 class SetupActivity : Activity() {
     private val background: ExecutorService = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private lateinit var connection: Connection
     private lateinit var repository: WidgetRepository
+    private lateinit var modeStatus: TextView
+    private lateinit var usePhone: Button
 
     private lateinit var address: EditText
     private lateinit var token: EditText
@@ -47,9 +49,17 @@ class SetupActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setup)
-        val store = PrefsStore(this)
-        repository = WidgetRepository(store)
-        arrivals = Arrivals(store, repository::config)
+        connection = Connection(this)
+        repository = connection.repository()
+        arrivals = connection.arrivals()
+        modeStatus = findViewById(R.id.mode_status)
+        usePhone = findViewById(R.id.use_phone)
+        if (connection.canRunHere()) {
+            usePhone.setOnClickListener { useThisPhone() }
+        } else {
+            usePhone.visibility = View.GONE
+            findViewById<TextView>(R.id.phone_text).setText(R.string.mode_phone_unavailable)
+        }
 
         address = findViewById(R.id.address)
         token = findViewById(R.id.token)
@@ -77,12 +87,8 @@ class SetupActivity : Activity() {
             false
         }
         openDashboard.setOnClickListener {
-            val config = repository.config() ?: return@setOnClickListener
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(config.dashboardUrl)))
-            } catch (e: ActivityNotFoundException) {
-                show(getString(R.string.setup_no_browser), ok = false)
-            }
+            startActivity(MainActivity.intent(this))
+            finish()
         }
         addWidget.setOnClickListener {
             getSystemService(AppWidgetManager::class.java)
@@ -153,7 +159,7 @@ class SetupActivity : Activity() {
     }
 
     private fun showArrivals(denied: Boolean = false) {
-        arrivalsCard.visibility = if (repository.config() != null) View.VISIBLE else View.GONE
+        arrivalsCard.visibility = if (connection.configured()) View.VISIBLE else View.GONE
         val on = arrivals.enabled
         arrivalsToggle.text = getString(if (on) R.string.arrivals_turn_off else R.string.arrivals_turn_on)
         val count = arrivals.places().size
@@ -200,12 +206,8 @@ class SetupActivity : Activity() {
 
         val app = applicationContext
         background.execute {
-            // Places kept from a different server are someone else's.
-            if (repository.config()?.baseUrl != config.baseUrl) arrivals.clear()
-            repository.saveConfig(config)
-            if (arrivals.enabled) PlacesWorker.schedule(app)
-            val outcome = repository.refresh()
-            SummaryWidgetProvider.redrawAll(app)
+            connection.useServer(config)
+            val outcome = afterSwitch(app)
             val message: String
             val ok: Boolean
             when (outcome) {
@@ -238,6 +240,42 @@ class SetupActivity : Activity() {
         }
     }
 
+    /** Switches to the engine on this phone and checks that it answers. */
+    private fun useThisPhone() {
+        usePhone.isEnabled = false
+        save.isEnabled = false
+        show(getString(R.string.mode_phone_starting), ok = true)
+        val app = applicationContext
+        background.execute {
+            connection.usePhone()
+            val outcome = afterSwitch(app)
+            val message: String
+            val ok = outcome is FetchResult.Ok
+            message = when (outcome) {
+                is FetchResult.Ok -> getString(R.string.mode_on_phone)
+                is FetchResult.Failed -> getString(R.string.mode_phone_failed, outcome.message)
+                null -> getString(R.string.mode_phone_failed, getString(R.string.main_engine_failed))
+            }
+            main.post {
+                if (isDestroyed) return@post
+                usePhone.isEnabled = true
+                save.isEnabled = true
+                show(message, ok)
+                showActions()
+                showArrivals()
+            }
+        }
+    }
+
+    /** After a change of source: the background jobs follow it, and it is asked for a summary. */
+    private fun afterSwitch(app: Context): FetchResult? {
+        if (arrivals.enabled) PlacesWorker.schedule(app)
+        SummaryWidgetProvider.reschedule(app)
+        val outcome = repository.refresh()
+        SummaryWidgetProvider.redrawAll(app)
+        return outcome
+    }
+
     private companion object {
         const val REQUEST_FOREGROUND = 1
         const val REQUEST_BACKGROUND = 2
@@ -249,9 +287,14 @@ class SetupActivity : Activity() {
         result.visibility = View.VISIBLE
     }
 
-    /** The dashboard and add-widget buttons appear once there is a server. */
+    /** The open and add-widget buttons appear once there is somewhere to read from. */
     private fun showActions() {
-        val configured = repository.config() != null
+        val configured = connection.configured()
+        modeStatus.text = when (val start = connection.start()) {
+            Start.Setup -> getString(R.string.mode_none)
+            Start.Phone -> getString(R.string.mode_on_phone)
+            is Start.Server -> getString(R.string.mode_on_server, start.config.baseUrl)
+        }
         openDashboard.visibility = if (configured) View.VISIBLE else View.GONE
         val canPin = getSystemService(AppWidgetManager::class.java).isRequestPinAppWidgetSupported
         addWidget.visibility = if (configured && canPin) View.VISIBLE else View.GONE

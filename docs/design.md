@@ -28,12 +28,13 @@ flowchart LR
     queue --> notify
     notify --> push["Push to the phone"]
     api --> dash["Dashboard"]
-    api --> widget["Home-screen widget"]
+    api --> widget["Phone app: dashboard, widget, arrival alerts"]
 ```
 
 - The **extension** runs where the owner is already signed in. It reads the offers page and, when the server plans it, presses the add control of one offer at a time. It holds no rules and keeps no data.
 - The **server** owns every rule: what an offer is, what may be added, what ranks first, what is worth an alert. It never contacts an issuer. Everything it knows about an issuer's offers arrives in a capture from the extension.
 - The **dashboard**, the **push alerts** and the **widget** all read one ranked queue.
+- The **Android app** shows the same dashboard. It reads from a server, or runs the server itself on the phone as a child process (`cmd/cashbacks-engine`); the page, the widget and the arrival alerts cannot tell which.
 - Nothing personal lives in this repository. The database, the config and anything captured from an issuer page stay on the machine that runs the server.
 
 ## Decisions
@@ -71,9 +72,12 @@ flowchart LR
 | catalog | `internal/catalog` | Reference data in and out as one file | `File`, `Import`, `Export` | Built, tested |
 | api | `internal/api` | HTTP for extension, dashboard, widget | [HTTP API](#http-api) | Built, tested end to end |
 | server | `internal/server`, `cmd/cashbacksd` | Composition root, scheduled jobs, the command | `New`, `Tick` | Built, tested |
-| web | `internal/web` | The dashboard, embedded in the binary | none | Built, checked in a browser |
+| web | `internal/web` | The dashboard, embedded in the binary; a web manifest and a service worker make it installable | none | Built, checked in a browser |
+| version | `internal/version`, `scripts/version.sh` | `vYEAR.MONTH.PATCH` from the commit: its month and the commit count | `String` | Built, tested |
+| engine | `cmd/cashbacks-engine` | The server as the phone app launches it: loopback, a per-launch secret as the token, a ready line, exit when stdin closes | The launcher contract in its package comment | Built, tested |
+| quickstart | `scripts/quickstart.sh` | Install and upgrade as a systemd service, with backup and rollback | Environment variables at its head | Built, run against a stand-in for systemd |
 | extension | `extension/` | Issuer adapters | [Extension](#extension) | Built, tested on synthetic pages only |
-| android | `android/` | The home screen widget | `GET /summary` | Built, never run on a device |
+| android | `android/` | The dashboard in a web view, on the phone or from a server; the widget; arrival alerts | `GET /summary`, `GET /places`, `GET /places/{id}/advice`, the engine's launcher contract | Built, never run on a device |
 
 Packages depend downward only: `offer`, `queue` and `notify` use `card`, `merchant`, `money` and `date`, and none of those knows about storage or HTTP.
 
@@ -275,7 +279,7 @@ The later phases added routes on the same rules. A list is always a JSON array, 
 | Cards | `POST /cards`, `POST /issuers` |
 | Credits | `GET /credits`, `GET POST /credit-rules`, `DELETE /credit-rules/{id}`, `POST /credit-rules/import`, `POST /credits/uses`, `DELETE /credits/uses/{id}`, `PUT /credits/enrollment` |
 | Dated items | `GET POST /dated`, `PUT DELETE /dated/{id}/done`, `DELETE /dated/{id}` |
-| Advice | `GET /advice`, `GET /plan`, `POST /purchases`, `DELETE /purchases/{id}`, `GET POST /places`, `DELETE /places/{id}`, `POST /location` |
+| Advice | `GET /advice`, `GET /plan`, `POST /purchases`, `DELETE /purchases/{id}`, `GET POST /places`, `DELETE /places/{id}`, `GET /places/{id}/advice` (what the phone app asks on reaching a saved place; it pushes nothing), `POST /location` |
 | Reference data | `GET POST /earn-rates`, `DELETE /earn-rates/{id}`, `PUT /earn-rates/{id}/state`, `GET /earn-states`, `GET PUT /point-values`, `DELETE /point-values/{program}`, `GET POST /deals`, `DELETE /deals/{id}`, `GET POST /layer-rules`, `DELETE /layer-rules/{id}`, `GET POST /catalog` |
 | Proof | `POST /transactions/import`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value` |
 | Settings | `GET PUT /settings` |
@@ -507,7 +511,13 @@ Capture comes before adding on purpose. Reading is harmless when it breaks; addi
 | The one-card rule of each issuer | Set by the owner per issuer; `unknown` behaves as one card | Issuers do not document it |
 | Push transport | ntfy, self-hosted or not, by topic address. With none set up, pushes go to the server log | One HTTP request, no vendor account, an Android app exists |
 | Widget | A native Android app in `android/` that reads `GET /summary` | A web page cannot be a home screen widget |
-| Location trigger | Phone automation posts the position to `POST /location`. The server looks up saved places and does not store the position | No second native app, and no location history |
+| Location trigger | The Android app hands the saved places to Android's geofencing (Google Play services). On entering one it asks `GET /places/{id}/advice` and shows the notification itself, once a day per place. `POST /location` stays for phone automation without the app | The position never leaves the phone: only the id of the saved place reached is sent. The framework's own proximity alerts are too slow in the background to catch a store visit |
+| Phone app | The dashboard in a web view that stays on one origin, with the token handed to the page by the app. Two modes: the engine on the phone, or a server | One client to maintain. The bridge is only ever offered to the dashboard's own page |
+| The engine on the phone | The server, built as a static `linux/arm64` binary and started as a child process from the app's native library directory. The launch's secret is the API token. arm64 only | The build stays `go build`, with no NDK; the contract is small and tested on a laptop; the engine cannot outlive the app. x86_64 would need the SQLite runtime's legacy system calls patched, which is not done |
+| What the engine leaves out | Pushes through ntfy, the SimpleFIN feed and the nightly copy | A static Go binary on Android has no DNS resolver set up, and the extension cannot reach a phone. A server does all three |
+| Installable dashboard | A manifest, raster icons and a service worker that fetches the shell from the server first and keeps it for offline. It never handles `/api/` | Installable without a build step, and a reply with the owner's data is never cached |
+| Versions | `vYEAR.MONTH.PATCH`: the commit's month in UTC and the commit count, stamped at link time. A release is a commit whose version `CHANGELOG.md` names | The same commit always builds the same version, and nothing needs bumping |
+| Install | `scripts/quickstart.sh`: build or download, back up, swap, health-check, roll back. It makes the API token on a first install | One command on a Raspberry Pi, safe to run again |
 | Transaction feed | A SimpleFIN bridge, read-only, with CSV import always available. The access address comes from the server's environment and is never stored in the database | It is a feed that cannot move money, and it needs no bank password here |
 | Portal rates | Entered by hand as deals, with a link out to a comparison page per store (`portal_link_template`) | No portal publishes its rates for programs to read |
 | Catalog of card products | None ships. The owner enters credits and earn rates, or imports a file in the format of `examples/catalog.example.json` | Nothing is copied from another product's catalog, and the terms change too often to ship |
@@ -521,7 +531,9 @@ Still not checked against the real thing:
 - Every adapter's selectors and hosts are written from public descriptions of the issuer pages and marked `verified: false`. None has been run on a live page. Each needs its selectors confirmed in a browser before capture is trusted, and again before `auto_add` goes on.
 - The SimpleFIN client follows the published protocol and is tested against a fake bridge only.
 - The default portal comparison link is a guess at that site's address format.
-- The Android widget builds, passes its unit tests and lint, and has not been run on a phone.
+- The Android app builds, passes its unit tests and lint, and has not been run on a phone or an emulator. The web view, the engine starting under Android, geofencing and the permission prompts are all unchecked. The unit tests do start the real engine through the real launcher, on the build machine.
+- The quickstart was run end to end (install, upgrade, a failed upgrade rolled back, uninstall) with a stand-in for `systemctl`, not under systemd. Release mode has nothing to download until a release exists.
+- The release workflow has never run.
 
 ## Risks
 

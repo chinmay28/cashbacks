@@ -6,16 +6,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
@@ -25,12 +21,7 @@ import io.github.chinmay28.cashbacks.core.ArrivalText
 import io.github.chinmay28.cashbacks.core.Problem
 import java.util.concurrent.TimeUnit
 
-private val onNetwork = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
-private fun arrivals(context: Context): Arrivals {
-    val store = PrefsStore(context)
-    return Arrivals(store, WidgetRepository(store)::config)
-}
+private fun arrivals(context: Context): Arrivals = Connection(context).arrivals()
 
 /**
  * Fetches the saved places and hands them to Android to watch: twice a day
@@ -63,7 +54,9 @@ class PlacesWorker(context: Context, params: WorkerParameters) : Worker(context,
             manager.enqueueUniquePeriodicWork(
                 PERIODIC,
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequest.Builder(PlacesWorker::class.java, 12, TimeUnit.HOURS).setConstraints(onNetwork).build(),
+                PeriodicWorkRequest.Builder(PlacesWorker::class.java, 12, TimeUnit.HOURS)
+                    .setConstraints(Connection(context).constraints())
+                    .build(),
             )
             // No network constraint: it must at least re-register what is held.
             manager.enqueueUniqueWork(
@@ -106,7 +99,7 @@ class ArrivalWorker(context: Context, params: WorkerParameters) : Worker(context
 
         fun enqueue(context: Context, placeId: String) {
             val request = OneTimeWorkRequest.Builder(ArrivalWorker::class.java)
-                .setConstraints(onNetwork)
+                .setConstraints(Connection(context).constraints())
                 .setInputData(Data.Builder().putString(KEY_PLACE, placeId).build())
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 20, TimeUnit.SECONDS)
                 .build()
@@ -132,11 +125,9 @@ class ArrivalWorker(context: Context, params: WorkerParameters) : Worker(context
                 .setCategory(Notification.CATEGORY_RECOMMENDATION)
                 .setColor(context.getColor(R.color.cashbacks_primary))
                 .setAutoCancel(true)
-            // A tap opens the dashboard, where the whole stack is shown.
-            WidgetRepository(PrefsStore(context)).config()?.let { config ->
-                val open = Intent(Intent.ACTION_VIEW, Uri.parse(config.dashboardUrl + "#/advise"))
-                builder.setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            }
+            // A tap opens the app on the advice page, where the whole stack is shown.
+            val open = MainActivity.intent(context, "#/advise")
+            builder.setContentIntent(PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             // One notification per place: a new day's replaces the old.
             manager.notify(placeId, 1, builder.build())
         }
