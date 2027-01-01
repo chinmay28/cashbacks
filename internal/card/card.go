@@ -78,3 +78,20 @@ type Card struct {
 
 // Open reports whether the card is open on a day.
 func (c Card) Open(on date.Date) bool { return c.ClosedOn.IsZero() || c.ClosedOn.After(on) }
+
+// MembershipYear returns the first and last day of the membership year that
+// holds a day: the year between two anniversaries of the day the card was
+// opened, which is the year an annual fee pays for. A card with no open date
+// gets the calendar year.
+func MembershipYear(opened, on date.Date) (start, end date.Date) {
+	if opened.IsZero() {
+		return date.New(on.Year, 1, 1), date.New(on.Year, 12, 31)
+	}
+	k := on.Year - opened.Year
+	start = opened.AddMonths(12 * k)
+	if start.After(on) {
+		k--
+		start = opened.AddMonths(12 * k)
+	}
+	return start, opened.AddMonths(12 * (k + 1)).AddDays(-1)
+}

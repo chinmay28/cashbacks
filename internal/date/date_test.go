@@ -143,3 +143,33 @@ func TestJSON(t *testing.T) {
 		t.Error("Unmarshal of a bad date: want an error")
 	}
 }
+
+func TestAddMonths(t *testing.T) {
+	cases := []struct {
+		from Date
+		n    int
+		want Date
+	}{
+		{New(2027, time.January, 15), 1, New(2027, time.February, 15)},
+		{New(2027, time.January, 31), 1, New(2027, time.February, 28)},
+		{New(2028, time.January, 31), 1, New(2028, time.February, 29)},
+		{New(2027, time.January, 31), 2, New(2027, time.March, 31)},
+		{New(2027, time.November, 30), 3, New(2028, time.February, 29)},
+		{New(2027, time.March, 31), -1, New(2027, time.February, 28)},
+		{New(2027, time.January, 10), -13, New(2025, time.December, 10)},
+		{New(2028, time.February, 29), 12, New(2029, time.February, 28)},
+		{New(2027, time.May, 5), 0, New(2027, time.May, 5)},
+	}
+	for _, c := range cases {
+		if got := c.from.AddMonths(c.n); got != c.want {
+			t.Errorf("%v.AddMonths(%d) = %v, want %v", c.from, c.n, got, c.want)
+		}
+	}
+	if DaysIn(2028, time.February) != 29 || DaysIn(2027, time.February) != 28 || DaysIn(2027, time.December) != 31 {
+		t.Error("DaysIn is wrong")
+	}
+	a, b := New(2027, time.January, 1), New(2027, time.January, 2)
+	if a.Compare(b) != -1 || b.Compare(a) != 1 || a.Compare(a) != 0 {
+		t.Error("Compare is wrong")
+	}
+}

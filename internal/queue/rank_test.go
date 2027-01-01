@@ -1,6 +1,8 @@
 package queue
 
 import (
+	"context"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -132,5 +134,35 @@ func TestRankLeavesItsInputAlone(t *testing.T) {
 
 	if in[0].Ref != "z-small" || in[1].Ref != "y-large" {
 		t.Errorf("input was reordered: %v, %v", in[0].Ref, in[1].Ref)
+	}
+}
+
+type fixed []Item
+
+func (f fixed) Items(context.Context, date.Date) ([]Item, error) { return f, nil }
+
+type broken struct{}
+
+func (broken) Items(context.Context, date.Date) ([]Item, error) { return nil, errors.New("boom") }
+
+func TestSources(t *testing.T) {
+	a, b := fixed{item("a", 100, 1, 1)}, fixed{item("b", 100, 1, 1), item("c", 100, 1, 1)}
+	got, err := Sources{a, b}.Items(context.Background(), today)
+	if err != nil || len(got) != 3 || got[0].Ref != "a" || got[2].Ref != "c" {
+		t.Errorf("Items = %v, %v", got, err)
+	}
+	if _, err := (Sources{a, broken{}}).Items(context.Background(), today); err == nil {
+		t.Error("a failing source was ignored")
+	}
+}
+
+func TestHorizon(t *testing.T) {
+	never := Item{Ref: "never"}
+	ranked := Rank([]Item{item("soon", 100, 2, 4), item("late", 100, 20, 22), never}, today)
+	if got := refs(Horizon(ranked, 7)); !reflect.DeepEqual(got, []string{"soon"}) {
+		t.Errorf("Horizon(7) = %v", got)
+	}
+	if got := Horizon(ranked, 0); len(got) != 3 {
+		t.Errorf("Horizon(0) keeps %d, want all 3", len(got))
 	}
 }

@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light dark;
+  --fg: #1b1f24; --muted: #5b6573; --bg: #ffffff; --line: #d5dae1; --soft: #f3f5f8;
+  --accent: #1f5fbf; --ok: #1a7f4b; --warn: #8a5a00; --bad: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6e9ee; --muted: #9aa4b2; --bg: #1c2128; --line: #363d47; --soft: #2a313a;
+    --accent: #7fb0f5; --ok: #5cc48d; --warn: #e0b252; --bad: #f0857b;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--fg); background: var(--bg);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body.page { max-width: 640px; margin: 0 auto; padding: 24px 20px 48px; }
+body.popup { width: 360px; padding: 12px 14px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+h2 { font-size: 15px; margin: 28px 0 4px; }
+h3 { font-size: 13px; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+p { margin: 6px 0; }
+.muted { color: var(--muted); } .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+label { display: block; margin: 16px 0 4px; font-weight: 600; }
+input {
+  font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; width: 100%;
+}
+td input { width: 100%; }
+button {
+  font: inherit; color: inherit; background: var(--soft); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 14px; cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+button.link { background: none; border: none; padding: 0; color: var(--accent); }
+.row { display: flex; gap: 8px; margin-top: 16px; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; }
+th, td { padding: 4px 8px 4px 0; }
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.best { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 6px 0; }
+.best .amount { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+ul { margin: 4px 0; padding-left: 18px; }
+li { margin: 2px 0; }
+.layer { display: flex; justify-content: space-between; gap: 12px; }
+.layer span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+a { color: var(--accent); }
+#last { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; font-size: 13px; }

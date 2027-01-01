@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cashbacks — options</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="page">
+    <h1>Cashbacks</h1>
+    <p class="muted">Offers read from your card issuers' pages are sent to this server and nowhere else.</p>
+
+    <form id="form">
+      <label for="serverUrl">Server address</label>
+      <input id="serverUrl" type="url" placeholder="https://cashbacks.example.net" required spellcheck="false" />
+      <p id="httpWarning" class="warn" hidden>
+        This address is not HTTPS. The token and your offers would cross the network unencrypted; use it only on a
+        network you trust.
+      </p>
+
+      <label for="token">Access token</label>
+      <input id="token" type="password" autocomplete="off" required spellcheck="false" />
+
+      <div class="row">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="test">Test connection</button>
+      </div>
+      <p id="status" role="status"></p>
+
+      <h2>Cards the page does not name</h2>
+      <p class="muted">
+        Some offers pages may not show the card's last four digits. Where a page shows them, those are used. Where it
+        does not, the digits you enter here are sent instead. Leave blank otherwise.
+      </p>
+      <table id="hints">
+        <thead>
+          <tr><th>Issuer</th><th>Last four</th><th>Card name</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </form>
+    <script src="options.js"></script>
+  </body>
+</html>
