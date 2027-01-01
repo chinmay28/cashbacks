@@ -43,11 +43,25 @@ describe() {
   printf '%s\t%s\t%s\t%s\n' \
     "$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging")" \
     "$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging")" \
-    "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<<"$certs")" \
-    "$(sed -n 's/^Signer #1 certificate DN: //p' <<<"$certs")"
+    "$(cert_field 'SHA-256 digest' <<<"$certs")" \
+    "$(cert_field 'DN' <<<"$certs")"
+}
+
+# The first signer's value for a field of apksigner's --print-certs output.
+# The text before "certificate" differs between build-tools versions
+# ("Signer #1 certificate", "V2 Signer: certificate"), so only the part from
+# "certificate" on is matched.
+cert_field() {
+  sed -n "s/^.*Signer.* certificate $1: //p" | head -n 1
 }
 
 IFS=$'\t' read -r n_pkg n_code n_cert n_dn < <(describe "$new")
+# An unread certificate is this script's failure, not a verdict on the APK.
+if ! [[ "$n_cert" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "check-apk: could not read the signing certificate of $new from apksigner:" >&2
+  "${tools}apksigner" verify --print-certs "$new" >&2 || true
+  exit 2
+fi
 echo "$new"
 echo "  package       $n_pkg"
 echo "  version code  $n_code"
