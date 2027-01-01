@@ -1,0 +1,106 @@
+package card
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/chinmay28/cashbacks/internal/date"
+	"github.com/chinmay28/cashbacks/internal/money"
+	"github.com/chinmay28/cashbacks/internal/testdb"
+)
+
+func store(t *testing.T) *Store {
+	return NewStore(testdb.New(t), func() time.Time { return time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC) })
+}
+
+func TestIssuers(t *testing.T) {
+	s := store(t)
+	all, err := s.Issuers()
+	if err != nil || len(all) != 7 {
+		t.Fatalf("Issuers = %d, %v; want the seven seeded", len(all), err)
+	}
+	amex, _ := s.Issuer("amex")
+	if amex.AutoAdd || amex.OfferScope != ScopeUnknown || amex.StaleAfterDays != 7 || !amex.Captures {
+		t.Errorf("amex starts as %+v; want the cautious defaults", amex)
+	}
+	on, scope, days := true, ScopePerCard, 3
+	got, err := s.UpdateIssuer("amex", IssuerPatch{AutoAdd: &on, OfferScope: &scope, StaleAfterDays: &days})
+	if err != nil || !got.AutoAdd || got.OfferScope != ScopePerCard || got.StaleAfterDays != 3 {
+		t.Errorf("UpdateIssuer = %+v, %v", got, err)
+	}
+	bad := OfferScope("some")
+	if _, err := s.UpdateIssuer("amex", IssuerPatch{OfferScope: &bad}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("bad scope: %v", err)
+	}
+	if _, err := s.UpdateIssuer("nope", IssuerPatch{}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown issuer: %v", err)
+	}
+
+	citi, err := s.CreateIssuer("citi", "Citi")
+	if err != nil || citi.Captures {
+		t.Fatalf("CreateIssuer = %+v, %v; want a manual issuer", citi, err)
+	}
+	if _, err := s.UpdateIssuer("citi", IssuerPatch{AutoAdd: &on}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("auto add at a manual issuer: %v", err)
+	}
+	if _, err := s.CreateIssuer("citi", "Citi"); !errors.Is(err, ErrConflict) {
+		t.Errorf("duplicate issuer: %v", err)
+	}
+	if _, err := s.CreateIssuer("Bad Id", "x"); !errors.Is(err, ErrInvalid) {
+		t.Errorf("bad id: %v", err)
+	}
+}
+
+func TestCards(t *testing.T) {
+	s := store(t)
+	c, created, err := s.FindOrCreate("amex", "1234", "me", "Example Gold Card")
+	if err != nil || !created || c.Nickname != "Example Gold Card" {
+		t.Fatalf("FindOrCreate = %+v, %v, %v", c, created, err)
+	}
+	again, created, _ := s.FindOrCreate("amex", "1234", "me", "Another Label")
+	if created || again.ID != c.ID || again.Nickname != "Example Gold Card" {
+		t.Errorf("second FindOrCreate = %+v, %v; want the same card unchanged", again, created)
+	}
+	// The same digits under another owner are another card.
+	other, created, _ := s.FindOrCreate("amex", "1234", "partner", "")
+	if !created || other.ID == c.ID || other.Nickname == "" {
+		t.Errorf("other owner = %+v, %v", other, created)
+	}
+
+	for _, bad := range []Card{
+		{Issuer: "amex", Nickname: "x", Last4: "12345"},
+		{Issuer: "amex", Nickname: "", Last4: "1111"},
+		{Issuer: "amex", Nickname: "x", Last4: "1111", AnnualFee: -1},
+	} {
+		if _, err := s.Create(bad); !errors.Is(err, ErrInvalid) {
+			t.Errorf("Create(%+v): %v", bad, err)
+		}
+	}
+	if _, err := s.Create(Card{Issuer: "nope", Nickname: "x", Last4: "1111"}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown issuer: %v", err)
+	}
+	if _, err := s.Create(Card{Issuer: "amex", Nickname: "x", Last4: "1234"}); !errors.Is(err, ErrConflict) {
+		t.Errorf("duplicate card: %v", err)
+	}
+
+	opened, fee, product := date.New(2025, 3, 3), money.Dollars(250), "Example Gold Card"
+	got, err := s.Update(c.ID, Patch{OpenedOn: &opened, AnnualFee: &fee, Product: &product})
+	if err != nil || got.OpenedOn != opened || got.AnnualFee != fee || got.Product != product {
+		t.Errorf("Update = %+v, %v", got, err)
+	}
+	owner := "partner"
+	if _, err := s.Update(c.ID, Patch{Owner: &owner}); !errors.Is(err, ErrConflict) {
+		t.Errorf("moving onto another owner's card: %v", err)
+	}
+
+	closed := date.New(2027, 1, 5)
+	s.Update(other.ID, Patch{ClosedOn: &closed})
+	open, _ := s.OpenCards(date.New(2027, 1, 10))
+	if len(open) != 1 || open[0].ID != c.ID {
+		t.Errorf("OpenCards = %+v, want only the open card", open)
+	}
+	if open, _ := s.OpenCards(date.New(2027, 1, 4)); len(open) != 2 {
+		t.Errorf("before the close date %d cards are open, want 2", len(open))
+	}
+}
