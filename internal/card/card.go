@@ -66,9 +66,13 @@ type Card struct {
 	// Owner says whose card it is, so that a second person's cards can share
 	// one installation.
 	Owner string `json:"owner"`
-	// OpenedOn is zero when unknown. Anniversary-based credits need it.
-	OpenedOn  date.Date   `json:"opened_on,omitzero"`
-	AnnualFee money.Cents `json:"annual_fee_cents"`
+	// OpenedOn is zero when unknown.
+	OpenedOn date.Date `json:"opened_on,omitzero"`
+	// FeeFirstOn is the earliest day an annual fee posted on the card, as
+	// far back as the imported statements go. It is read from statements
+	// and never typed; zero means no statement has shown a fee.
+	FeeFirstOn date.Date   `json:"fee_first_on,omitzero"`
+	AnnualFee  money.Cents `json:"annual_fee_cents"`
 	// ClosedOn is zero while the card is open.
 	ClosedOn date.Date `json:"closed_on,omitzero"`
 	// DowngradeNote is what the owner could downgrade the card to, in
@@ -79,10 +83,22 @@ type Card struct {
 // Open reports whether the card is open on a day.
 func (c Card) Open(on date.Date) bool { return c.ClosedOn.IsZero() || c.ClosedOn.After(on) }
 
+// YearAnchor returns the day the card's membership years are counted from:
+// the day it was opened when the owner entered one, and otherwise the day
+// its first annual fee posted, which is at most a statement later. It is
+// zero when neither is known. Anniversary-based credits and the fee date
+// follow it.
+func (c Card) YearAnchor() date.Date {
+	if !c.OpenedOn.IsZero() {
+		return c.OpenedOn
+	}
+	return c.FeeFirstOn
+}
+
 // MembershipYear returns the first and last day of the membership year that
-// holds a day: the year between two anniversaries of the day the card was
-// opened, which is the year an annual fee pays for. A card with no open date
-// gets the calendar year.
+// holds a day: the year between two anniversaries of an anchor, which is the
+// year an annual fee pays for. Pass Card.YearAnchor. A zero anchor gives the
+// calendar year.
 func MembershipYear(opened, on date.Date) (start, end date.Date) {
 	if opened.IsZero() {
 		return date.New(on.Year, 1, 1), date.New(on.Year, 12, 31)

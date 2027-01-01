@@ -71,6 +71,9 @@ type Store struct {
 	// Offers, when set, lets Reconcile mark an offer used when a
 	// transaction shows its spend (O8).
 	Offers *offer.Store
+	// Credits, when set, lets Reconcile record a use of a credit when a
+	// statement shows it posting.
+	Credits *credit.Store
 }
 
 // NewStore returns a Store over db.
@@ -248,22 +251,39 @@ type Report struct {
 	MarkedUsed int `json:"marked_used"`
 	Matched    int `json:"matched"`
 	Flagged    int `json:"flagged"`
+	// FeesRead counts the cards whose annual fee or first fee date was
+	// taken from a statement.
+	FeesRead int `json:"fees_read"`
+	// CreditsRead counts the credit uses recorded because a statement
+	// showed the credit posting.
+	CreditsRead int `json:"credits_read"`
 }
 
-// Reconcile runs the three steps that turn transactions into proof, in one
+// Reconcile runs the steps that turn transactions into proof, in one
 // transaction:
 //
-//  1. An added offer is marked used when a charge on its card names its
+//  1. Each card's annual fee postings are read: the earliest one dates the
+//     membership year of a card with no open date, and the latest one is the
+//     fee of a card the owner entered none for.
+//  2. An added offer is marked used when a charge on its card names its
 //     merchant, meets its minimum spend and posted while the offer was on
 //     the card and before it expired (O8).
-//  2. Each expectation that is open or flagged is matched to the earliest
+//  3. Each expectation that is open or flagged is matched to the earliest
 //     credit that answers it. A transaction answers one expectation (P2).
-//  3. An open expectation whose window has passed is flagged (P3).
+//  4. A posted credit that no expectation claimed, and that holds the
+//     statement text of a credit rule of its card's product, is recorded as
+//     a use of that credit in the window that holds the day it posted, and
+//     counts as confirmed at once. See readCredits.
+//  5. An open expectation whose window has passed is flagged (P3).
 func (s *Store) Reconcile() (Report, error) {
 	var rep Report
 	today := clock.Today(s.clock)
 	now := s.clock.Now()
 	err := s.db.Transaction(func(tx sqlite.Storage) error {
+		var err error
+		if rep.FeesRead, err = s.readFees(tx); err != nil {
+			return err
+		}
 		if s.Offers != nil {
 			rows, err := tx.Query(`SELECT * FROM offers WHERE status = 'added' AND added_at IS NOT NULL`)
 			if err != nil {
@@ -322,6 +342,10 @@ func (s *Store) Reconcile() (Report, error) {
 			}
 		}
 
+		if rep.CreditsRead, err = s.readCredits(tx); err != nil {
+			return err
+		}
+
 		late, err := tx.Query(`SELECT id FROM expectations WHERE status = 'open' AND until_on < ?`, today.String())
 		if err != nil {
 			return err
@@ -330,6 +354,93 @@ func (s *Store) Reconcile() (Report, error) {
 		return tx.Exec(`UPDATE expectations SET status = 'flagged' WHERE status = 'open' AND until_on < ?`, today.String())
 	})
 	return rep, err
+}
+
+// readCredits records a use of a credit for each posted credit that says it
+// is one. A transaction qualifies when it is a credit no expectation has
+// claimed, on a card whose product has a rule with a StatementText, and its
+// description holds that text as whole words. The use is what posted, cut
+// down to what is left in the window that holds the day it posted, and it
+// is confirmed by that transaction from the start.
+//
+// A credit that posts in parts, one per purchase, is several uses of one
+// window. A transaction that finds its window already spent, or no window
+// at all, is left alone and is looked at again on the next run. Taking a
+// use back by hand does not stick while the rule still holds the text: the
+// statement still says the credit posted.
+func (s *Store) readCredits(tx sqlite.Storage) (int, error) {
+	if s.Credits == nil {
+		return 0, nil
+	}
+	all, err := credit.Rules(tx)
+	if err != nil {
+		return 0, err
+	}
+	type textRule struct {
+		rule credit.Rule
+		text string
+	}
+	byProduct := map[string][]textRule{}
+	for _, r := range all {
+		if text := merchant.Normalize(r.StatementText); text != "" {
+			key := strings.ToLower(r.Product)
+			byProduct[key] = append(byProduct[key], textRule{r, text})
+		}
+	}
+	if len(byProduct) == 0 {
+		return 0, nil
+	}
+	cards, err := card.NewStore(tx, s.clock.Now).Cards()
+	if err != nil {
+		return 0, err
+	}
+	read := 0
+	for _, c := range cards {
+		rules := byProduct[strings.ToLower(c.Product)]
+		if c.Product == "" || len(rules) == 0 {
+			continue
+		}
+		rows, err := tx.Query(`SELECT t.* FROM transactions t
+			WHERE t.card_id = ? AND t.amount_cents < 0
+			  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.txn_id = t.id)
+			ORDER BY t.posted_on, t.id`, string(c.ID))
+		if err != nil {
+			return 0, err
+		}
+		for _, row := range rows {
+			t := txnFromRow(row)
+			for _, tr := range rules {
+				if !mentions(t.Description, tr.text) {
+					continue
+				}
+				u, ok, err := s.Credits.RecordPostedIn(tx, tr.rule.ID, c.ID, t.PostedOn, -t.Amount, "posted: "+t.Description)
+				if err != nil {
+					return 0, err
+				}
+				if !ok {
+					continue
+				}
+				// The use is its own proof. Raise its expectation here, so
+				// that the match does not depend on how the hooks are wired.
+				if err := s.ExpectCredit(tx, u, tr.rule); err != nil {
+					return 0, err
+				}
+				e, found, err := sqlite.One(tx, `SELECT id FROM expectations WHERE ref = ?`, "credit_use:"+u.ID)
+				if err != nil {
+					return 0, err
+				}
+				if !found {
+					return 0, fmt.Errorf("reconcile: the expectation of credit use %s is missing", u.ID)
+				}
+				if err := match(tx, e.Str("id"), t.ID, "auto", s.clock.Now()); err != nil {
+					return 0, err
+				}
+				read++
+				break
+			}
+		}
+	}
+	return read, nil
 }
 
 func match(tx sqlite.Storage, expectationID, txnID, by string, now time.Time) error {
@@ -438,7 +549,8 @@ func (s *Store) Value(c card.Card) ([]YearValue, error) {
 		}
 	}
 	var out []YearValue
-	for start, end := card.MembershipYear(c.OpenedOn, today); ; start, end = card.MembershipYear(c.OpenedOn, start.AddDays(-1)) {
+	anchor := c.YearAnchor()
+	for start, end := card.MembershipYear(anchor, today); ; start, end = card.MembershipYear(anchor, start.AddDays(-1)) {
 		y := YearValue{Start: start, End: end, Fee: c.AnnualFee}
 		for _, e := range list {
 			on, amount, confirmed := e.From, e.Amount, false
@@ -456,7 +568,7 @@ func (s *Store) Value(c card.Card) ([]YearValue, error) {
 		}
 		y.Net = y.Confirmed - y.Fee
 		out = append(out, y)
-		if !first.Before(start) || (!c.OpenedOn.IsZero() && !c.OpenedOn.Before(start)) {
+		if !first.Before(start) || (!anchor.IsZero() && !anchor.Before(start)) {
 			break
 		}
 	}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/chinmay28/cashbacks/internal/card"
 	"github.com/chinmay28/cashbacks/internal/reconcile"
+	"github.com/chinmay28/cashbacks/internal/year"
 )
 
 // feedDays is how far back a feed sync asks. Imports are idempotent, so
@@ -79,6 +80,11 @@ func (a *api) proofRoutes() {
 		}
 		return nil, a.Reconcile.Resolve(r.PathValue("id"), body.Status, body.Txn)
 	})
+
+	// GET /years is where each open card's membership year stands: its
+	// first and last day, the annual fee as it last posted and when it is
+	// next due, and for each credit what is used and the day it renews.
+	a.handle("GET /years", func(*http.Request) (any, error) { return listOf(year.All(a.DB, a.today())) })
 
 	// GET /value is each card's captured value per membership year.
 	a.handle("GET /value", func(*http.Request) (any, error) {

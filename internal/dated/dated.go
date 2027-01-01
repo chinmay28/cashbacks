@@ -201,6 +201,11 @@ type FeeSource struct {
 	// Captured, when set, returns the value captured on a card in the
 	// membership year that starts on a day. The item's title reports it.
 	Captured func(c card.ID, yearStart date.Date) (money.Cents, error)
+	// Due, when set, returns the day a card's next fee is expected, going
+	// by the statements: a year after the fee last posted. A zero day means
+	// it cannot tell. Without it the fee is due on the anniversary of the
+	// card's year anchor.
+	Due func(c card.Card, today date.Date) (date.Date, error)
 }
 
 var _ queue.Source = FeeSource{}
@@ -216,12 +221,20 @@ func (s FeeSource) Items(_ context.Context, today date.Date) ([]queue.Item, erro
 	}
 	var items []queue.Item
 	for _, c := range cards {
-		if c.AnnualFee <= 0 || c.OpenedOn.IsZero() {
+		anchor := c.YearAnchor()
+		if c.AnnualFee <= 0 || anchor.IsZero() {
 			continue
 		}
-		start, end := card.MembershipYear(c.OpenedOn, today)
-		due := end.AddDays(1) // the fee posts on the anniversary
-		if due.DaysSince(today) > cfg.FeeNoticeDays {
+		start, end := card.MembershipYear(anchor, today)
+		due := end.AddDays(1) // the anniversary
+		if s.Due != nil {
+			if due, err = s.Due(c, today); err != nil {
+				return nil, err
+			}
+		}
+		// A fee that was due and has not shown on a statement yet is past
+		// deciding about.
+		if due.IsZero() || due.Before(today) || due.DaysSince(today) > cfg.FeeNoticeDays {
 			continue
 		}
 		title := fmt.Sprintf("%s ···%s: %s annual fee", c.Nickname, c.Last4, c.AnnualFee)

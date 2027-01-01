@@ -135,6 +135,7 @@ func cardFromRow(r sqlite.Row) Card {
 		Last4:         r.Str("last4"),
 		Owner:         r.Str("owner"),
 		OpenedOn:      r.Date("opened_on"),
+		FeeFirstOn:    r.Date("fee_first_on"),
 		AnnualFee:     money.Cents(r.Int("annual_fee_cents")),
 		ClosedOn:      r.Date("closed_on"),
 		DowngradeNote: r.Str("downgrade_note"),
@@ -197,7 +198,7 @@ func (s *Store) Create(c Card) (Card, error) {
 	if ok {
 		return Card{}, fmt.Errorf("%w: a %s card ending %s", ErrConflict, c.Issuer, c.Last4)
 	}
-	c.ID = ID(ids.New())
+	c.ID, c.FeeFirstOn = ID(ids.New()), date.Date{}
 	err = s.st.Exec(`INSERT INTO cards
 		(id, issuer_id, product, nickname, last4, owner, opened_on, annual_fee_cents, closed_on, downgrade_note, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -279,4 +280,18 @@ func (s *Store) Update(id ID, p Patch) (Card, error) {
 		c.Nickname, c.Product, c.Owner, sqlite.Date(c.OpenedOn), int64(c.AnnualFee),
 		sqlite.Date(c.ClosedOn), c.DowngradeNote, string(id))
 	return c, err
+}
+
+// SetFeeRead stores what the statements say about a card's annual fee: the
+// earliest day one posted, and the fee itself. The owner cannot type the
+// first; Update never touches it.
+func (s *Store) SetFeeRead(id ID, firstOn date.Date, fee money.Cents) error {
+	if fee < 0 {
+		return fmt.Errorf("%w: a fee is not negative", ErrInvalid)
+	}
+	if _, err := s.Card(id); err != nil {
+		return err
+	}
+	return s.st.Exec(`UPDATE cards SET fee_first_on = ?, annual_fee_cents = ? WHERE id = ?`,
+		sqlite.Date(firstOn), int64(fee), string(id))
 }

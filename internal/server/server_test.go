@@ -414,3 +414,132 @@ func TestNewNeedsAToken(t *testing.T) {
 		t.Fatal("a server with no token was built")
 	}
 }
+
+// A statement alone tells the card's year: when its fee hit and is due
+// again, and that the travel credit was used and when it renews.
+func TestStatementsTellTheYear(t *testing.T) {
+	r := newRig(t)
+	var c obj
+	r.do("POST", "/cards", obj{"issuer": "chase", "nickname": "Travel card", "last4": "4321", "product": "Example Travel Card"}, 200, &c)
+	cardID := c["id"].(string)
+	r.do("POST", "/credit-rules", obj{"product": "Example Travel Card", "name": "Travel credit", "amount_cents": 30000,
+		"cycle": "annual", "basis": "anniversary", "statement_text": "travel credit"}, 200, nil)
+
+	type yearCard struct {
+		Card  obj
+		Start string
+		End   string
+		Basis string
+		Fee   struct {
+			Amount int `json:"amount_cents"`
+			Posted *struct {
+				PostedOn string `json:"posted_on"`
+			}
+			Due      string
+			DueBasis string `json:"due_basis"`
+		}
+		Credits []struct {
+			Rule    obj
+			Current *struct {
+				Used      int `json:"used_cents"`
+				Remaining int `json:"remaining_cents"`
+				State     string
+			}
+			Renews string
+		}
+		Events []struct {
+			On, Kind, Title string
+			Amount          int `json:"amount_cents"`
+		}
+	}
+	var years []yearCard
+	r.do("GET", "/years", nil, 200, &years)
+	if len(years) != 1 || years[0].Basis != "calendar" || years[0].Credits[0].Current != nil || years[0].Fee.Due != "" {
+		t.Fatalf("before any statement: %+v", years)
+	}
+
+	csv := "Posted Date,Description,Amount\n" +
+		"08/14/2026,ANNUAL MEMBERSHIP FEE,395.00\n" +
+		"09/02/2026,SAMPLE AIR,212.40\n" +
+		"09/04/2026,TRAVEL CREDIT $300/YEAR,-212.40\n" +
+		"11/20/2026,SAMPLE HOTEL,150.00\n" +
+		"11/22/2026,TRAVEL CREDIT $300/YEAR,-87.60\n"
+	var imported struct {
+		Reconciled struct {
+			FeesRead    int `json:"fees_read"`
+			CreditsRead int `json:"credits_read"`
+		}
+	}
+	r.do("POST", "/transactions/import?card="+cardID, csv, 200, &imported)
+	if imported.Reconciled.FeesRead != 1 || imported.Reconciled.CreditsRead != 2 {
+		t.Fatalf("import = %+v", imported)
+	}
+
+	r.do("GET", "/years", nil, 200, &years)
+	y := years[0]
+	if y.Start != "2026-08-14" || y.End != "2027-08-13" || y.Basis != "fee" || y.Card["annual_fee_cents"] != float64(39500) {
+		t.Errorf("year = %+v", y)
+	}
+	if y.Fee.Posted == nil || y.Fee.Posted.PostedOn != "2026-08-14" || y.Fee.Due != "2027-08-14" || y.Fee.DueBasis != "posted" || y.Fee.Amount != 39500 {
+		t.Errorf("fee = %+v", y.Fee)
+	}
+	if len(y.Credits) != 1 || y.Credits[0].Current == nil || y.Credits[0].Current.State != "used" ||
+		y.Credits[0].Current.Used != 30000 || y.Credits[0].Renews != "2027-08-14" {
+		t.Errorf("credits = %+v", y.Credits)
+	}
+	if len(y.Events) != 3 || y.Events[0].Kind != "credit_renews" || y.Events[0].On != "2027-08-14" {
+		t.Errorf("events = %+v", y.Events)
+	}
+	// The used credit is out of the queue, and counts as confirmed value.
+	var queue []obj
+	r.do("GET", "/queue", nil, 200, &queue)
+	for _, it := range queue {
+		if it["kind"] == "credit" {
+			t.Errorf("a used credit is queued: %v", it)
+		}
+	}
+	var value []struct {
+		Years []struct {
+			Start     string
+			Confirmed int `json:"confirmed_cents"`
+		}
+	}
+	r.do("GET", "/value", nil, 200, &value)
+	if len(value) != 1 || value[0].Years[0].Start != "2026-08-14" || value[0].Years[0].Confirmed != 30000 {
+		t.Errorf("value = %+v", value)
+	}
+
+	// An open date the owner enters outranks the fee's day, and what was
+	// used stays used in the window that now holds it.
+	r.do("PATCH", "/cards/"+cardID, obj{"opened_on": "2024-08-01"}, 200, &c)
+	if c["fee_first_on"] != "2026-08-14" {
+		t.Errorf("card after an edit = %v", c)
+	}
+	r.do("GET", "/years", nil, 200, &years)
+	if y := years[0]; y.Basis != "opened" || y.Start != "2026-08-01" || y.Credits[0].Renews != "2027-08-01" || y.Fee.Due != "2027-08-14" ||
+		y.Credits[0].Current == nil || y.Credits[0].Current.State != "used" {
+		t.Errorf("year from the open date = %+v", y)
+	}
+
+	// Sixty days before the fee is due, its review is in the queue.
+	r.clock.Set(time.Date(2027, 6, 20, 9, 0, 0, 0, time.UTC))
+	r.do("GET", "/queue", nil, 200, &queue)
+	found := false
+	for _, it := range queue {
+		if it["kind"] == "fee_renewal" {
+			found = it["deadline"] == "2027-08-14"
+		}
+	}
+	if !found {
+		t.Errorf("no fee review for 14 August in %v", queue)
+	}
+
+	// The fee texts are a setting.
+	var cfg struct {
+		FeeTexts []string `json:"fee_texts"`
+	}
+	r.do("GET", "/settings", nil, 200, &cfg)
+	if len(cfg.FeeTexts) != 3 {
+		t.Errorf("fee texts = %v", cfg.FeeTexts)
+	}
+}

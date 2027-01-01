@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/chinmay28/cashbacks/internal/money"
@@ -36,6 +37,10 @@ type Settings struct {
 	// FeeNoticeDays is how far ahead of an annual fee date its review enters
 	// the queue (P5).
 	FeeNoticeDays int `json:"fee_notice_days"`
+	// FeeTexts are the words a statement uses for a card's annual fee. A
+	// charge whose description holds one of them, as whole words, is read as
+	// the annual fee. An empty list reads no fees.
+	FeeTexts []string `json:"fee_texts"`
 	// Owner is whose cards a capture registers.
 	Owner string `json:"owner"`
 	// PortalLinkTemplate is the page that compares portal rates for a store.
@@ -54,6 +59,7 @@ func Defaults() Settings {
 		SweepWindowHours:   24,
 		UnpostedAfterDays:  30,
 		FeeNoticeDays:      60,
+		FeeTexts:           []string{"annual membership fee", "annual fee", "member fee"},
 		Owner:              "me",
 		PortalLinkTemplate: "https://www.cashbackmonitor.com/cashback-store/{slug}/",
 	}
@@ -86,6 +92,11 @@ func (s Settings) Validate() error {
 		return bad("fee_notice_days must be at least 1")
 	case s.Owner == "":
 		return bad("owner is empty")
+	}
+	for _, t := range s.FeeTexts {
+		if strings.TrimSpace(t) == "" {
+			return bad("fee_texts holds an empty entry")
+		}
 	}
 	for _, d := range s.LeadDays {
 		if d < 1 {

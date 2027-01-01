@@ -94,7 +94,7 @@ func New(db sqlite.Storage, c clock.Clock, opts Options) (*App, error) {
 	offers := offer.NewStore(db, c)
 	credits := credit.NewStore(db, c)
 	proof := reconcile.NewStore(db, c)
-	proof.Offers = offers
+	proof.Offers, proof.Credits = offers, credits
 
 	// Phase 3 tells phase 1 which card a held offer belongs on. Phase 4
 	// hears about every use, to expect its credit.
@@ -108,7 +108,7 @@ func New(db sqlite.Storage, c clock.Clock, opts Options) (*App, error) {
 		offer.StaleSource{DB: db},
 		credit.Source{DB: db},
 		dated.Source{DB: db},
-		dated.FeeSource{DB: db, Captured: proof.Captured},
+		dated.FeeSource{DB: db, Captured: proof.Captured, Due: proof.FeeDue},
 		stack.Source{DB: db},
 		reconcile.Source{DB: db},
 	}
@@ -141,8 +141,8 @@ func New(db sqlite.Storage, c clock.Clock, opts Options) (*App, error) {
 //
 //   - Once a day, and on the first call: expire offers past their date,
 //     flag credits that did not post, and write the backup.
-//   - Every six hours, when a feed is set up: read new transactions and
-//     match them.
+//   - Every six hours, when a feed is set up: read new transactions,
+//     match them, and read the annual fees and credits they show.
 //   - Every call: send the alerts and the digest that are due.
 func (a *App) Tick(ctx context.Context) {
 	a.mu.Lock()
@@ -184,7 +184,8 @@ func (a *App) runReconcile() {
 	if rep, err := a.reconcile.Reconcile(); err != nil {
 		a.log.Error("reconcile failed", "error", err)
 	} else if rep != (reconcile.Report{}) {
-		a.log.Info("reconciled", "marked_used", rep.MarkedUsed, "matched", rep.Matched, "flagged", rep.Flagged)
+		a.log.Info("reconciled", "marked_used", rep.MarkedUsed, "matched", rep.Matched, "flagged", rep.Flagged,
+			"fees_read", rep.FeesRead, "credits_read", rep.CreditsRead)
 	}
 }
 
