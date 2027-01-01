@@ -36,8 +36,8 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -ldflags "-s -w $(scripts/version.sh --ldflags)" -o cashbacksd ./cmd/cashbacksd
           test "$(./cashbacksd version)" = "$(scripts/version.sh)"
       - run: go build -o /dev/null ./cmd/cashbacks-engine
-      - name: The installer parses
-        run: bash -n scripts/quickstart.sh
+      - name: The scripts parse
+        run: for f in scripts/*.sh; do bash -n "$f"; done
 
   extension:
     name: Extension
