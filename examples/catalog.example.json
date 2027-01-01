@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "credit_rules": [
+    {
+      "product": "Example Gold Card",
+      "name": "Dining credit",
+      "amount_cents": 1000,
+      "cycle": "monthly",
+      "every_n": 1,
+      "basis": "calendar",
+      "enrollment": true,
+      "qualifies": "Any purchase at Sample Cafe",
+      "merchant_name": "Sample Cafe",
+      "category": "",
+      "safe_days": 3
+    },
+    {
+      "product": "Example Gold Card",
+      "name": "Travel credit",
+      "amount_cents": 10000,
+      "cycle": "annual",
+      "every_n": 1,
+      "basis": "anniversary",
+      "enrollment": false,
+      "qualifies": "Airline fees",
+      "category": "travel",
+      "safe_days": 7
+    }
+  ],
+  "earn_rates": [
+    { "product": "Example Gold Card", "category": "dining", "kind": "points", "rate_bp": 0, "points_x100": 400, "program": "example points", "cap_cents": 0, "cap_period": "", "needs_activation": false },
+    { "product": "Example Gold Card", "category": "", "kind": "points", "rate_bp": 0, "points_x100": 100, "program": "example points", "cap_cents": 0, "cap_period": "", "needs_activation": false },
+    { "product": "Example Blue Card", "category": "", "kind": "cash", "rate_bp": 200, "points_x100": 0, "program": "", "cap_cents": 0, "cap_period": "", "needs_activation": false },
+    { "product": "Example Blue Card", "category": "groceries", "kind": "cash", "rate_bp": 500, "points_x100": 0, "program": "", "cap_cents": 150000, "cap_period": "quarter", "starts": "2027-01-01", "ends": "2027-03-31", "needs_activation": true }
+  ],
+  "point_values": [
+    { "program": "example points", "centicents": 150 }
+  ],
+  "deals": [
+    { "merchant_name": "Example Store", "kind": "portal_cash", "source": "Sample Portal", "rate_bp": 400, "amount_cents": 0, "points_x100": 0, "program": "", "price_cents": 0, "face_cents": 0, "code": "", "limit": "", "url": "" },
+    { "merchant_name": "Example Store", "kind": "gift_card", "source": "Sample Reseller", "rate_bp": 0, "amount_cents": 0, "points_x100": 0, "program": "", "price_cents": 9000, "face_cents": 10000, "code": "", "limit": "One per order", "ends": "2027-02-28", "url": "" }
+  ],
+  "layer_rules": [
+    { "kind_a": "gift_card", "kind_b": "portal_cash", "combines": false, "confirmed": true, "note": "Portals do not pay on gift card payment" },
+    { "merchant_name": "Example Store", "kind_a": "portal_cash", "kind_b": "promo_code", "combines": true, "confirmed": true, "note": "Tried once and it tracked" }
+  ]
+}
