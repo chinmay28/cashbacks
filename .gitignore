@@ -1,0 +1,22 @@
+# Build output
+/bin/
+*.test
+*.out
+
+# Local data. The database, config and anything captured from an issuer
+# stay out of the repository.
+*.db
+*.db-wal
+*.db-shm
+/data/
+/config.local.*
+.env
+
+# Extension build
+node_modules/
+dist/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
