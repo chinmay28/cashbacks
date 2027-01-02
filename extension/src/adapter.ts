@@ -42,4 +42,9 @@ export interface IssuerAdapter {
   /** A cheap string that changes when the page switches to another card, so
    *  the content script knows to read again. */
   cardKey?(doc: Document): string;
+
+  /** Text that describes the page's structure, for fixing the selectors
+   *  when the page was not recognised. It reads the page and sends nothing;
+   *  see outline.ts for what it leaves out. */
+  outline?(doc: Document): string;
 }

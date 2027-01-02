@@ -8,7 +8,11 @@ A Manifest V3 extension for Chrome, Edge and Brave. While you are signed in to a
 
 Expect each adapter to show "Page not recognised" until you have tuned it (see [Tuning an adapter](#tuning-an-adapter)). That is the safe failure: a page the adapter cannot read sends nothing to the server.
 
-Also not done: the built extension has not been loaded in a browser. The build, the type check and the tests pass; the first load in Chrome is still to do.
+When that happens, press **Copy page details** in the panel. It puts an outline of the page on the clipboard: what each of the adapter's selectors matched, the structure of the first two things that look like offers, and the elements that look like the card's name. That text is what a selector fix needs. It is made only when you press the button and it goes only to the clipboard. Form values, links, cookies and storage are not read, and any run of five or more digits is masked; a card's last four digits stay. Read it before you paste it anywhere.
+
+The card is the one exception to "no guess": when no selector finds the card's name, the page's only masked four digits outside the offers ("...0806") are taken as the card. Two different ones on the page and nothing is read.
+
+The built extension loads in Chrome and Brave and its panel works on a stand-in page. No live issuer page is read yet.
 
 ## Get it
 
