@@ -99,9 +99,27 @@ async function tick(manual: boolean): Promise<void> {
   }
 }
 
+// Puts the page's outline on the clipboard, and says so. The press is the
+// owner's, which is what lets a page write to the clipboard.
+async function copyOutline(): Promise<void> {
+  const adapter = currentAdapter();
+  if (!adapter?.outline) return;
+  let message: string;
+  try {
+    const text = adapter.outline(document);
+    await navigator.clipboard.writeText(text);
+    message = `Page details copied (${text.split("\n").length} lines). Paste them where the adapter is being fixed. Nothing was sent.`;
+  } catch (e) {
+    message = `The page details could not be copied: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  idle(adapter, "unrecognised", message);
+}
+
 panel.onAction((a) => {
   if (busy) return;
-  if (a === "read") {
+  if (a === "outline") {
+    void copyOutline();
+  } else if (a === "read") {
     void tick(true);
   } else if (a === "resend" && runner) {
     busy = true;

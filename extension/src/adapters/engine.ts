@@ -13,6 +13,7 @@
 //     an empty capture.
 
 import { PageNotRecognisedError, type IssuerAdapter, type ReadOptions } from "../adapter";
+import { outline } from "../outline";
 import { parseExpiry } from "../parse/dates";
 import { identify, type CardIdentity } from "../parse/last4";
 import { parseReward } from "../parse/reward";
@@ -192,7 +193,44 @@ export function cardIdentity(spec: IssuerSpec, doc: Document): CardIdentity | nu
       if (id) return id;
     }
   }
-  return null;
+  return soleCardOnPage(spec, doc);
+}
+
+// "...0806", "…0806", "••••0806": digits behind a mask, which is how a page
+// writes a card and not a price, a date or a count.
+const MASKED_CARD = /(?:\.{3}|\u2026|[\u2022\u25cf*]{2,})\s?\d{4}(?!\d)/;
+
+/** The card the page names outside its offers, when no selector found one:
+ *  the only four digits shown behind a mask anywhere on the page. Two
+ *  different cards on the page are a reason to say nothing, since offers put
+ *  on the wrong card are worse than offers not read. */
+export function soleCardOnPage(spec: IssuerSpec, doc: Document): CardIdentity | null {
+  if (!doc.body) return null;
+  const found = new Map<string, CardIdentity>();
+  const texts = doc.createTreeWalker(doc.body, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+    const own = (n.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (own.length > 80 || !MASKED_CARD.test(own)) continue;
+    const el = n.parentElement;
+    if (!el || isHidden(el) || el.closest("script, style, noscript, template, [data-cashbacks-panel]")) continue;
+    if (spec.selectors.offerCard.some((sel) => closestSel(el, sel))) continue;
+    const id = identify(own);
+    if (!id) continue;
+    // "Sapphire Reserve" and "...0806" are often two elements side by side.
+    const around = el.parentElement ? textOf(el.parentElement) : "";
+    const wider = around.length <= 80 ? identify(around) : null;
+    if (!found.has(id.last4)) found.set(id.last4, wider?.last4 === id.last4 && wider.label ? wider : id);
+    if (found.size > 1) return null;
+  }
+  return found.size === 1 ? [...found.values()][0]! : null;
+}
+
+function closestSel(el: Element, selector: string): boolean {
+  try {
+    return el.closest(selector) !== null;
+  } catch {
+    return false;
+  }
 }
 
 function offerCards(spec: IssuerSpec, doc: Document): Element[] {
@@ -551,5 +589,10 @@ export function makeAdapter(spec: IssuerSpec, env: EngineEnv = defaultEnv): Issu
     read: (doc, opts) => readWithSpec(spec, doc, env, opts),
     add: (doc, planned) => addWithSpec(spec, doc, planned, env),
     cardKey: (doc) => cardIdentity(spec, doc)?.last4 ?? "",
+    outline: (doc) => {
+      const { lists, selectors } = spec;
+      const tabs = lists.mode === "tabs" ? { availableTab: lists.available, addedTab: lists.added } : {};
+      return outline(doc, { issuer: spec.issuer, version: spec.version, selectors: { ...selectors, ...tabs } });
+    },
   };
 }

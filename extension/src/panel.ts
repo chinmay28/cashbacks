@@ -39,7 +39,7 @@ button {
 }
 button:hover { background: #f3f4f6; }
 button.x { border: none; background: none; padding: 0 4px; font-size: 16px; line-height: 1; color: #6b7280; }
-.actions { margin-top: 8px; display: flex; gap: 6px; }
+.actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
 @media (prefers-color-scheme: dark) {
   .box { color: #f4f4f5; background: #232327; border-color: #3f3f46; }
   .muted { color: #a1a1aa; } .warn { color: #fde68a; } .bad { color: #f87171; }
@@ -48,7 +48,7 @@ button.x { border: none; background: none; padding: 0 4px; font-size: 16px; line
 }
 `;
 
-export type PanelAction = "read" | "resend";
+export type PanelAction = "read" | "resend" | "outline";
 
 export interface Panel extends Ui {
   hide(): void;
@@ -204,6 +204,14 @@ export function createPanel(doc: Document): Panel {
       if (["done", "error", "unrecognised", "paused"].includes(s.phase)) {
         const b = el("button", "", s.phase === "paused" ? "Read offers" : "Read again");
         b.addEventListener("click", () => action("read"));
+        actions.append(b);
+      }
+      // A page that could not be read can be described, so that the
+      // selectors can be fixed. The text goes to the clipboard only.
+      if (s.phase === "unrecognised") {
+        const b = el("button", "", "Copy page details");
+        b.title = "Copies an outline of this page's structure, for fixing the adapter. Account numbers are masked; nothing is sent.";
+        b.addEventListener("click", () => action("outline"));
         actions.append(b);
       }
       if (actions.childElementCount > 0) box.append(actions);
