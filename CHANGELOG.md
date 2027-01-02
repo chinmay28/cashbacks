@@ -18,6 +18,25 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.29
+
+- **Offers are added, not only captured.** Adding was off for every issuer
+  until switched on, and every issuer's one-card rule was unknown, which
+  held offers back. It now starts on for Amex, Chase, PayPal and U.S. Bank
+  (Amex: one card only; the others: every card). Switch it off per issuer
+  under Cards. Bank of America stays off: its list has no add control.
+- **Chase's add control is pressed.** It is an icon the extension used to
+  leave alone. Whether Chase then shows the offer as added is still
+  unseen, so a first run may report adds as failed.
+- **A partial reading counts as a reading.** The queue no longer says a
+  card's offers were "never read in full" when its page is one that is
+  never read whole, and such a card no longer holds back the others.
+- The extension's panel says why a reading was partial.
+- **Cards:** the product is picked from the catalog's products instead of
+  typed, and a card whose fee is not known says "Fee not set", not "No
+  fee". The offers page does not show the fee: it is typed, or read from
+  the fee on an imported statement.
+
 ## v2027.1.28
 
 - **The extension reads the Amex, Bank of America, Chase, PayPal and U.S.

@@ -9,9 +9,9 @@
 //   - a tile is a[data-testid="commerce-tile"] whose aria-label ends with
 //     "Add Offer" while the offer is not on the card;
 //   - tiles carry no end date, so offers are read with none;
-//   - the add control inside a tile is an svg hidden from assistive
-//     technology, which the engine will not press. Adding does not work here
-//     until the control that is meant to be pressed is known;
+//   - the add control inside a tile is an svg, hidden from assistive
+//     technology and drawn for everyone else. It is what a person presses,
+//     so it is what is pressed here;
 //   - "See more offers" leaves the hub for another view, so it is not
 //     pressed: the hub's own tiles are what is read.
 //
@@ -21,7 +21,7 @@ import { makeAdapter, type IssuerSpec } from "./engine";
 
 export const spec: IssuerSpec = {
   issuer: "chase",
-  version: 2,
+  version: 3,
   verified: false,
   hosts: ["secure.chase.com"],
   path: /merchantOffers|offer-?hub/i,
@@ -34,10 +34,12 @@ export const spec: IssuerSpec = {
     title: [".mds-body-large-heavier", '[class*="subtitleTag"]'],
     expiry: ['[data-testid="tile-expiry"]', '[class*="daysLeftText"]'],
     issuerRef: ["@data-offer-id"],
-    // A guess: a tile that is labelled, and no longer offers to be added.
+    // Guesses: the live page was outlined with no offer added.
     addedMarker: [
       '[data-testid="offer-tile-alert-container-success"]',
-      '[data-testid="commerce-tile"][aria-label]:not([aria-label*="Add Offer" i])',
+      '[data-cy="offer-tile-alert-container-success"]',
+      '[data-testid="commerce-tile"][aria-label$="Added" i]',
+      '[data-testid="commerce-tile"][aria-label*="Success" i]',
     ],
     addButton: ['[data-testid="commerce-tile-button"]', '[data-cy="commerce-tile-button"]'],
     cardLabel: ['[data-testid="account-selector-trigger"]', '[data-cy="account-selector-trigger"]'],

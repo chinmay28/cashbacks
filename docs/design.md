@@ -44,7 +44,7 @@ flowchart LR
 | D1 | The server decides; the extension executes. | Rules live in one tested place, and the only code that presses anything on an issuer's page stays small enough to read in full. |
 | D2 | One queue contract: `queue.Item` and `queue.Source`. | Offers, credits, bonus deadlines, certificates and deals rank, alert and display the same way. A new kind of dated value is a new `Source` and nothing else. |
 | D3 | A capture is idempotent and says whether it is complete. | A capture sent twice is applied once. Only a complete capture may conclude that an offer is gone. |
-| D4 | Adding is conservative by default. | It is off per issuer until switched on, and an issuer whose one-card rule is unknown is treated as one-card. |
+| D4 | Adding is on where it is known to work, and the owner can switch it off. | It started off everywhere, and in use that read as "offers are captured and never added". Since migration 0006 it is on for Amex, Chase, PayPal and U.S. Bank, with each issuer's one-card rule set. An issuer whose rule is unknown is still treated as one-card. |
 | D5 | Money is integer cents and rates are basis points. | No float carries money. |
 | D6 | A calendar date is its own type, apart from an instant. | Offers end on a day and issuers do not say in which zone. A `date.Date` cannot drift with the server's zone. |
 | D7 | SQLite through a pure-Go driver, with no cgo. | One static binary that cross-compiles for a small ARM machine. The driver is chosen at the first store commit. |
@@ -187,7 +187,7 @@ Adding is the only thing the system does on a card account. Three settings gover
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `issuers.auto_add` | off | While off, the plan is always empty. The owner adds offers by hand and the next capture records them. |
+| `issuers.auto_add` | on for Amex, Chase, PayPal, U.S. Bank | While off, the plan is always empty. The owner adds offers by hand and the next capture records them. |
 | `issuers.offer_scope` | `unknown` | `per_card`: an offer is added on every card that shows it. `one_card` or `unknown`: the one-card rule below applies. |
 | sweep window | 24 hours | How recent the captures of the issuer's other cards must be for the one-card rule. |
 
@@ -199,7 +199,7 @@ Adding is the only thing the system does on a card account. Three settings gover
 
 **The one-card rule.** At a one-card issuer the server cannot know that an offer is on one card only until it has read all of that issuer's cards. So:
 
-1. While any open card of the issuer, for the same owner, has no complete capture inside the sweep window, nothing is planned. The plan's `sweep` lists the cards still to open, and the extension shows that list.
+1. While any open card of the issuer, for the same owner, has no capture inside the sweep window, nothing is planned. A partial capture counts: some issuers' pages are never read whole, and waiting for a complete one would hold their offers for ever. The plan's `sweep` lists the cards still to open, and the extension shows that list.
 2. Once the sweep is complete, an offer on exactly one card is planned on that card.
 3. An offer on several cards gets `hold = one_card` on each of them and is not planned (O4).
 4. The owner picks a card (`offer.Service.Pick`). The hold on that card's copy is cleared, and it is planned the next time that card's offers page is open. The copies on the other cards stay held until a capture shows them gone.
@@ -217,7 +217,7 @@ The queue has to stay short enough to read. With automatic adding, a card can ca
 | Added, wanted, not used | `offer:<id>`: use it | `Reward.AtRisk` | Deadline is the expiry date; safe-by is the expiry date less the offer margin |
 | Available, wanted, adding off at the issuer | `offer:<id>`: add it, then use it | `Reward.AtRisk` | As above |
 | Held, wanted | `offer_pick:<group key>`: pick a card | `Reward.AtRisk` | As above |
-| A card with no complete capture in `stale_after_days` | `capture_stale:<card>`: open its offers page on a computer | None | None |
+| A card with no capture in `stale_after_days` | `capture_stale:<card>`: open its offers page on a computer | None | None |
 
 Everything else stays in the offers list, which filters by merchant, card, category and expiry (O6). The weekly digest carries one line for it: how many other added offers expire in the coming week and what they total.
 
@@ -227,7 +227,7 @@ The offer margin defaults to 2 days and is a setting. A setting also widens the 
 
 ### Freshness
 
-The server only knows what the extension has shown it. Each card has a last complete capture; when that is older than the issuer's `stale_after_days` (default 7), the card raises a `capture_stale` item (O10). A broken adapter shows up the same way, as a card that never gets fresh.
+The server only knows what the extension has shown it. Each card has a last capture, complete or partial; when that is older than the issuer's `stale_after_days` (default 7), the card raises a `capture_stale` item (O10). A broken adapter shows up the same way, as a card that never gets fresh.
 
 ## Queue
 
@@ -340,7 +340,7 @@ The schema is [`migrations/0001_init.sql`](../migrations/0001_init.sql).
 
 | Table | Holds | Notes |
 | --- | --- | --- |
-| `issuers` | One row per issuer with its switches | Seeded with the seven issuers of O1; `auto_add` off, `offer_scope` unknown |
+| `issuers` | One row per issuer with its switches | Seeded with the seven issuers of O1; `auto_add` and `offer_scope` as migration 0006 sets them |
 | `cards` | Nickname, issuer, product, last four digits, owner, open date, fee, and the day the first annual fee posted | Unique on issuer, last four and owner, which is how a capture finds its card. `fee_first_on` is read from statements, never typed |
 | `merchants` | One row per store, with the watchlist flag | `confirmed = 0` for a merchant made from an unmatched name |
 | `merchant_aliases`, `merchant_domains` | Spellings and site hosts | Both resolve to one merchant |

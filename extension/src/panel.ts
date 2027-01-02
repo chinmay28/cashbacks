@@ -93,7 +93,7 @@ export function describe(s: PanelState): { tone: "ok" | "busy" | "bad" | "idle";
     const n = s.capture.offers;
     lines.push(
       `Captured ${n} offer${n === 1 ? "" : "s"} for card ••${s.capture.last4}` +
-        (s.capture.complete ? "." : " (partial reading; nothing is marked gone)."),
+        (s.capture.complete ? "." : ` (partial reading${s.capture.why ? `: ${s.capture.why}` : ""}; nothing is marked gone).`),
     );
   }
   if (s.phase === "sending") lines.push("Sending to your server…");

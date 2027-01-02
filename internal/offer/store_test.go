@@ -35,7 +35,11 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	db := testdb.New(t)
 	c := clock.At(time.Date(2027, 1, 10, 12, 0, 0, 0, time.UTC))
-	return &rig{t: t, db: db, clock: c, s: NewStore(db, c), cards: card.NewStore(db, c.Now)}
+	r := &rig{t: t, db: db, clock: c, s: NewStore(db, c), cards: card.NewStore(db, c.Now)}
+	// The tests start from an issuer the owner has switched off and said
+	// nothing about; each one that adds turns adding on itself.
+	r.issuer("amex", false, card.ScopeUnknown)
+	return r
 }
 
 func (r *rig) issuer(id card.IssuerID, autoAdd bool, scope card.OfferScope) {

@@ -5,7 +5,7 @@ import { spec as bananarepublic } from "../src/adapters/bananarepublic";
 import { spec as bilt } from "../src/adapters/bilt";
 import { spec as bofa } from "../src/adapters/bofa";
 import { spec as chase } from "../src/adapters/chase";
-import { addWithSpec, readWithSpec, specMatches, type IssuerSpec } from "../src/adapters/engine";
+import { addWithSpec, partialReason, readWithSpec, specMatches, type IssuerSpec } from "../src/adapters/engine";
 import { spec as paypal } from "../src/adapters/paypal";
 import { adapters, findAdapter } from "../src/adapters/registry";
 import { spec as usbank } from "../src/adapters/usbank";
@@ -284,12 +284,22 @@ describe("chase read", () => {
     expect((await readWithSpec(chase, doc, testEnv())).card_last4).toBe("4821");
   });
 
-  it("does not press the hidden add control", async () => {
+  it("presses the tile's icon, which is an svg, and sees the offer added", async () => {
     const doc = loadFixture("chase", URLS.chase);
-    const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', null);
+    const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', (_card, icon) => {
+      icon.setAttribute("data-testid", "offer-tile-alert-container-success");
+    });
     const r = await addWithSpec(chase, doc, planned({ title: "5% cash back", merchant_name: "Placeholder Cafe", expires: NO_EXPIRY }), testEnv());
-    expect(r.outcome).not.toBe("added");
-    expect(adds.clicks).toEqual([]);
+    expect(r.outcome).toBe("added");
+    expect(adds.clicks).toHaveLength(1);
+  });
+
+  it("says why a reading was partial", async () => {
+    const doc = loadFixture("chase", URLS.chase);
+    doc.querySelectorAll(".mds-body-small-heavier")[3]!.remove(); // one tile loses its merchant
+    const c = await readWithSpec(chase, doc, testEnv());
+    expect(c.complete).toBe(false);
+    expect(partialReason()).toBe("1 offer could not be read");
   });
 });
 

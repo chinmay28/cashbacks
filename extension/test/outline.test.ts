@@ -58,7 +58,7 @@ describe("outline", () => {
   });
 
   it("every adapter can outline its page", () => {
-    expect(chase.outline!(doc)).toContain("cashbacks page outline · chase/2");
+    expect(chase.outline!(doc)).toMatch(/^cashbacks page outline · chase\/\d+\n/);
   });
 
   it("describes one element", () => {

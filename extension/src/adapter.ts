@@ -43,6 +43,9 @@ export interface IssuerAdapter {
    *  the content script knows to read again. */
   cardKey?(doc: Document): string;
 
+  /** Why the last reading was partial, in words for the panel, or "". */
+  partialReason?(): string;
+
   /** Text that describes the page's structure, for fixing the selectors
    *  when the page was not recognised. It reads the page and sends nothing;
    *  see outline.ts for what it leaves out. */

@@ -13,7 +13,7 @@ export interface PanelState {
   /** False: the adapter's selectors were never checked against the live page. */
   verified: boolean;
   message?: string;
-  capture?: { offers: number; complete: boolean; last4: string };
+  capture?: { offers: number; complete: boolean; last4: string; why?: string };
   result?: { new: number; updated: number; gone: number; duplicate: boolean };
   adding?: { done: number; total: number; current: string };
   outcomes?: { added: number; failed: number; skipped: number };
@@ -205,7 +205,12 @@ export class PageRunner {
       phase: "sending",
       message: undefined,
       canResend: false,
-      capture: { offers: capture.offers.length, complete: capture.complete, last4: capture.card_last4 },
+      capture: {
+        offers: capture.offers.length,
+        complete: capture.complete,
+        last4: capture.card_last4,
+        ...(capture.complete ? {} : { why: this.deps.adapter.partialReason?.() || undefined }),
+      },
     });
 
     let result: Result;

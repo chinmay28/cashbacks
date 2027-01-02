@@ -48,7 +48,7 @@ func (s *Store) plan(tx sqlite.Storage, crd card.Card, is card.Issuer, cfg setti
 		since := now.Add(-time.Duration(cfg.SweepWindowHours) * time.Hour)
 		rows, err := tx.Query(`SELECT c.id, c.nickname, c.last4 FROM cards c
 			WHERE c.issuer_id = ? AND c.owner = ? AND c.id <> ? AND (c.closed_on IS NULL OR c.closed_on > ?)
-			  AND NOT EXISTS (SELECT 1 FROM captures k WHERE k.card_id = c.id AND k.complete = 1 AND k.taken_at >= ?)
+			  AND NOT EXISTS (SELECT 1 FROM captures k WHERE k.card_id = c.id AND k.taken_at >= ?)
 			ORDER BY c.nickname COLLATE NOCASE, c.id`,
 			string(is.ID), crd.Owner, string(crd.ID), today.String(), sqlite.Time(since))
 		if err != nil {
