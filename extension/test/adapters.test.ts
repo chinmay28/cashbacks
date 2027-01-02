@@ -355,10 +355,11 @@ describe("paypal read", () => {
     const c = await readWithSpec(paypal, loadFixture("paypal", URLS.paypal), testEnv(), {
       cardHint: { last4: "7788", label: "Example PayPal Card" },
     });
-    expect(c).toMatchObject({ issuer: "paypal", card_last4: "7788", card_label: "Example PayPal Card", complete: true });
-    expect(c.offers.map((o) => [o.merchant_name, o.reward, o.expires, o.state])).toEqual([
-      ["Example Store", { kind: "percent_back", rate_bp: 500, max_reward_cents: 1000 }, "2027-01-25", "available"],
-      ["Sample Shoes", { kind: "fixed_back", amount_cents: 2000, min_spend_cents: 10000 }, "2027-02-15", "added"],
+    // Partial: where saved offers are listed is not known yet.
+    expect(c).toMatchObject({ issuer: "paypal", card_last4: "7788", card_label: "Example PayPal Card", complete: false });
+    expect(c.offers.map((o) => [o.merchant_name, o.title, o.category, o.reward, o.expires, o.state])).toEqual([
+      ["Example Store", "4% back", "Online only", { kind: "percent_back", rate_bp: 400 }, NO_EXPIRY, "available"],
+      ["Sample Shoes", "$20 back on $100", "Online only", { kind: "fixed_back", amount_cents: 2000, min_spend_cents: 10000 }, NO_EXPIRY, "added"],
     ]);
   });
 
@@ -405,7 +406,7 @@ describe("read presses nothing that changes the account", () => {
     ["bofa", bofa, URLS.bofa, ".deal-card", ".add-deal"],
     ["usbank", usbank, URLS.usbank, ".vicinityCard__contentWrapper", '[data-testid="activate-offer"]'],
     ["bilt", bilt, URLS.bilt, '[data-testid="card-offer"]', '[data-testid="card-offer-activate"]'],
-    ["paypal", paypal, URLS.paypal, '[data-testid="offer-tile"]', '[data-testid="offer-tile-save"]'],
+    ["paypal", paypal, URLS.paypal, '[data-cy="tertiary_offer_card"]', '[data-cy="base_offer_card__auto_save"]'],
     ["bananarepublic", bananarepublic, URLS.bananarepublic, ".merchant-offer", ".merchant-offer__activate"],
   ] as const)("%s", async (name, s, url, cardSel, buttonSel) => {
     const doc = loadFixture(name, url);
@@ -473,11 +474,14 @@ describe("add", () => {
     expect(r.outcome).toBe("added");
   });
 
-  it("paypal: confirmed by aria-pressed", async () => {
+  it("paypal: confirmed by the button's text", async () => {
     const doc = loadFixture("paypal", URLS.paypal);
-    wireAdd(doc, '[data-testid="offer-tile"]', '[data-testid="offer-tile-save"]', (_c, b) => b.setAttribute("aria-pressed", "true"));
-    const r = await addWithSpec(paypal, doc, planned({ issuer_ref: "pp-501", title: "5% cash back, up to $10" }), testEnv());
+    const adds = wireAdd(doc, '[data-cy="tertiary_offer_card"]', '[data-cy="base_offer_card__auto_save"]', (_c, b) => {
+      b.querySelector("span:last-child")!.textContent = "Saved";
+    });
+    const r = await addWithSpec(paypal, doc, planned({ title: "4% back", merchant_name: "Example Store", expires: NO_EXPIRY }), testEnv());
     expect(r.outcome).toBe("added");
+    expect(adds.clicks).toHaveLength(1);
   });
 
   it("bananarepublic: confirmed by the activated class", async () => {

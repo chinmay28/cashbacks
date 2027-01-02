@@ -1,21 +1,31 @@
 <!doctype html>
-<!-- SYNTHETIC FIXTURE. Invented markup and invented merchants; not a copy of any real issuer page. -->
-<html lang="en"><head><title>Offers</title></head>
+<!-- SYNTHETIC FIXTURE. Invented merchants. The structure follows an outline of the live offers page (January 2027); the card for a saved offer is a guess. -->
+<html lang="en"><head><title>PayPal: Offers</title></head>
 <body>
-  <h1>Offers</h1>
-  <!-- No card digits on this page: the adapter needs the card hint from the options page. -->
-  <div>
-    <div data-testid="offer-tile" data-offer-id="pp-501">
-      <img src="" alt="Example Store" />
-      <h3 data-testid="offer-tile-headline">5% cash back, up to $10</h3>
-      <span data-testid="offer-tile-expiry">Expires Jan 25, 2027</span>
-      <button data-testid="offer-tile-save" aria-pressed="false">Save offer</button>
-    </div>
-    <div data-testid="offer-tile" data-offer-id="pp-502">
-      <img src="" alt="Sample Shoes" />
-      <h3 data-testid="offer-tile-headline">$20 back when you spend $100</h3>
-      <span data-testid="offer-tile-expiry">Expires 2/15/2027</span>
-      <button data-testid="offer-tile-save" aria-pressed="true">Saved</button>
-    </div>
+  <div data-cy="tertiary_card_list__grid">
+    <section data-cy="tertiary_offer_card">
+      <button data-cy="tertiary_offer_card__tile">
+        <div data-cy="logo"><picture><img alt="Logo" aria-hidden="true" data-cy="logo__image"></picture></div>
+        <div>
+          <p data-ppui-info="caption-text_7.7.5__8.32.5">Example Store</p>
+          <p data-ppui-info="body-text_7.7.5__8.32.5">4% back</p>
+          <div><p data-ppui-info="caption-text_7.7.5__8.32.5">Online only</p></div>
+        </div>
+      </button>
+      <span><button type="button" data-cy="base_offer_card__auto_save"><span role="img" aria-label="add icon" aria-hidden="true"></span><span>Save Offer</span></button>
+        <div aria-hidden="false" role="alert"><span></span></div></span>
+    </section>
+    <section data-cy="tertiary_offer_card">
+      <button data-cy="tertiary_offer_card__tile">
+        <div data-cy="logo"><picture><img alt="Logo" aria-hidden="true" data-cy="logo__image"></picture></div>
+        <div>
+          <p data-ppui-info="caption-text_7.7.5__8.32.5">Sample Shoes</p>
+          <p data-ppui-info="body-text_7.7.5__8.32.5">$20 back on $100</p>
+          <div><p data-ppui-info="caption-text_7.7.5__8.32.5">Online only</p></div>
+        </div>
+      </button>
+      <span><button type="button" data-cy="base_offer_card__auto_save"><span role="img" aria-label="add icon" aria-hidden="true"></span><span>Saved</span></button>
+        <div aria-hidden="false" role="alert"><span></span></div></span>
+    </section>
   </div>
 </body></html>
