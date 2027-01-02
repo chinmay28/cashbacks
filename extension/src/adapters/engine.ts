@@ -132,6 +132,18 @@ export function isHidden(el: Element): boolean {
   return false;
 }
 
+/** True when el is not drawn. Unlike isHidden, an element that is only
+ *  hidden from assistive technology counts as in view: issuers mark the icon
+ *  that adds an offer that way, and it is the thing a person presses. */
+function isOutOfView(el: Element): boolean {
+  for (let e: Element | null = el; e; e = e.parentElement) {
+    if (e.hasAttribute("hidden")) return true;
+    const style = (e as HTMLElement).style;
+    if (style && (style.display === "none" || style.visibility === "hidden")) return true;
+  }
+  return false;
+}
+
 function queryAll(root: ParentNode, selector: string): Element[] {
   try {
     return Array.from(root.querySelectorAll(selector));
@@ -192,7 +204,9 @@ function safeClick(doc: Document, el: Element): boolean {
       }
     }
   }
-  (el as HTMLElement).click();
+  // An icon drawn as an svg is a control too, and has no click() of its own.
+  if (typeof (el as HTMLElement).click === "function") (el as HTMLElement).click();
+  else el.dispatchEvent(new (doc.defaultView ?? window).MouseEvent("click", { bubbles: true, cancelable: true }));
   return true;
 }
 
@@ -203,6 +217,13 @@ export function specMatches(spec: IssuerSpec, url: URL): boolean {
   if (spec.offersHosts?.includes(url.hostname)) return true;
   if (!spec.hosts.includes(url.hostname)) return false;
   return spec.path.test(url.pathname + url.search + url.hash);
+}
+
+let lastPartialReason = "";
+
+/** Why the most recent reading was partial, in words for the panel, or "". */
+export function partialReason(): string {
+  return lastPartialReason;
 }
 
 /** The card the page says it is showing, or null. */
@@ -268,7 +289,7 @@ function offerCards(spec: IssuerSpec, doc: Document): Element[] {
 function isAdded(spec: IssuerSpec, card: Element): boolean {
   for (const sel of spec.selectors.addedMarker) {
     if (matchesSel(card, sel)) return true;
-    if (queryAll(card, sel).some((el) => !isHidden(el))) return true;
+    if (queryAll(card, sel).some((el) => !isOutOfView(el))) return true;
   }
   if (spec.addedText) {
     const re = spec.addedText;
@@ -510,6 +531,11 @@ export async function readWithSpec(
   const label = fromPage?.label || hint?.label || "";
 
   if (col.dropped > 0 || col.conflicts > 0 || spec.partial) complete = false;
+  const why: string[] = [];
+  if (col.dropped > 0) why.push(`${col.dropped} offer${col.dropped === 1 ? "" : "s"} could not be read`);
+  if (col.conflicts > 0) why.push(`${col.conflicts} shown both as added and as not added`);
+  if (spec.partial) why.push("this page is not known to list every offer");
+  lastPartialReason = why.join("; ");
 
   return {
     id: env.uuid(),
@@ -568,7 +594,7 @@ export async function addWithSpec(
 
   let button: Element | null = null;
   for (const sel of spec.selectors.addButton) {
-    button = queryAll(card, sel).find((el) => !isHidden(el) && !isDisabled(el)) ?? null;
+    button = queryAll(card, sel).find((el) => !isOutOfView(el) && !isDisabled(el)) ?? null;
     if (button) break;
   }
   if (!button) return report("skipped", "the offer has no add control; nothing was pressed");
@@ -614,6 +640,7 @@ export function makeAdapter(spec: IssuerSpec, env: EngineEnv = defaultEnv): Issu
     read: (doc, opts) => readWithSpec(spec, doc, env, opts),
     add: (doc, planned) => addWithSpec(spec, doc, planned, env),
     cardKey: (doc) => cardIdentity(spec, doc)?.last4 ?? "",
+    partialReason,
     outline: (doc) => {
       const { lists, selectors } = spec;
       const tabs = lists.mode === "tabs" ? { availableTab: lists.available, addedTab: lists.added } : {};

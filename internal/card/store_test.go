@@ -21,8 +21,14 @@ func TestIssuers(t *testing.T) {
 		t.Fatalf("Issuers = %d, %v; want the seven seeded", len(all), err)
 	}
 	amex, _ := s.Issuer("amex")
-	if amex.AutoAdd || amex.OfferScope != ScopeUnknown || amex.StaleAfterDays != 7 || !amex.Captures {
-		t.Errorf("amex starts as %+v; want the cautious defaults", amex)
+	if !amex.AutoAdd || amex.OfferScope != ScopeOneCard || amex.StaleAfterDays != 7 || !amex.Captures {
+		t.Errorf("amex starts as %+v; want adding on, one card only", amex)
+	}
+	if chase, _ := s.Issuer("chase"); !chase.AutoAdd || chase.OfferScope != ScopePerCard {
+		t.Errorf("chase starts as %+v; want adding on, every card", chase)
+	}
+	if bofa, _ := s.Issuer("bofa"); bofa.AutoAdd || bofa.OfferScope != ScopePerCard {
+		t.Errorf("bofa starts as %+v; want adding off: its list has no add control", bofa)
 	}
 	on, scope, days := true, ScopePerCard, 3
 	got, err := s.UpdateIssuer("amex", IssuerPatch{AutoAdd: &on, OfferScope: &scope, StaleAfterDays: &days})

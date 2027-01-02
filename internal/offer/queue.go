@@ -137,7 +137,9 @@ func (s QueueSource) Outside(today date.Date, days int) (count int, total money.
 }
 
 // StaleSource reminds the owner to open a card's offers page when its last
-// complete capture is older than the issuer's StaleAfterDays (O10). A card at
+// capture is older than the issuer's StaleAfterDays (O10). A partial capture
+// counts: some issuers' pages are never read whole, and the reminder is
+// about opening the page, which a partial reading shows was done. A card at
 // an issuer with no adapter never goes stale.
 type StaleSource struct {
 	DB sqlite.Storage
@@ -149,7 +151,7 @@ var _ queue.Source = StaleSource{}
 // deadline.
 func (s StaleSource) Items(_ context.Context, today date.Date) ([]queue.Item, error) {
 	rows, err := s.DB.Query(`SELECT c.id, c.nickname, c.last4, i.name AS issuer, i.stale_after_days,
-			(SELECT MAX(k.taken_at) FROM captures k WHERE k.card_id = c.id AND k.complete = 1) AS last_at
+			(SELECT MAX(k.taken_at) FROM captures k WHERE k.card_id = c.id) AS last_at
 		FROM cards c JOIN issuers i ON i.id = c.issuer_id
 		WHERE i.captures = 1 AND (c.closed_on IS NULL OR c.closed_on > ?)
 		ORDER BY c.id`, today.String())
@@ -159,7 +161,7 @@ func (s StaleSource) Items(_ context.Context, today date.Date) ([]queue.Item, er
 	var items []queue.Item
 	for _, r := range rows {
 		last := r.Time("last_at")
-		title := fmt.Sprintf("%s ···%s: offers never read in full", r.Str("nickname"), r.Str("last4"))
+		title := fmt.Sprintf("%s ···%s: offers never read", r.Str("nickname"), r.Str("last4"))
 		if !last.IsZero() {
 			age := today.DaysSince(date.Of(last))
 			if age < int(r.Int("stale_after_days")) {

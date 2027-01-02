@@ -103,4 +103,4 @@ The server's one dependency beyond the standard library is `modernc.org/sqlite`,
 
 - No bank passwords, full card numbers or cookies, anywhere.
 - No personal data in this repository. The database, the config and anything captured from an issuer page stay on the machine that runs the server.
-- Adding an offer is the only action the system takes on a card account, and it is off until switched on per issuer.
+- Adding an offer is the only action the system takes on a card account, and it can be switched off per issuer under Cards. It starts on for Amex, Chase, PayPal and U.S. Bank.
