@@ -53,13 +53,23 @@ type Issuer struct {
 type ID string
 
 // Card is one card account.
+// Who chose a card's product.
+const (
+	ProductMatched = "match"
+	ProductOwner   = "owner"
+)
+
 type Card struct {
 	ID     ID       `json:"id"`
 	Issuer IssuerID `json:"issuer"`
 	// Product names the card product, for example "Example Gold Card". A
 	// card gets the credits and earn rates recorded for its product.
-	Product  string `json:"product"`
-	Nickname string `json:"nickname"`
+	Product string `json:"product"`
+	// ProductBy says who chose the product: "" nobody yet, ProductMatched
+	// the server, from the card's name, or ProductOwner the owner. A
+	// product the owner chose is never changed for them.
+	ProductBy string `json:"product_by"`
+	Nickname  string `json:"nickname"`
 	// Last4 is the last four digits as the issuer's page shows them. It is
 	// the only part of the card number that is ever stored.
 	Last4 string `json:"last4"`

@@ -18,6 +18,23 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.32
+
+- **Cards set themselves up.** The server ships about forty standard card
+  products across Chase, American Express, Capital One, Citi, Bank of
+  America, U.S. Bank, Wells Fargo, Bilt and PayPal. A card whose name
+  matches one gets the product, its annual fee, its credits and its earn
+  rates with nothing typed: when the extension reads it, when it is added
+  by hand, and for cards already there when the server starts.
+- **Your choice is kept.** Pick another product on the card and it is never
+  changed back. A fee you typed, or one read from a statement, is kept too.
+- The product list on a card shows the standard products, the card's own
+  bank first. A standard card with no fee says "No annual fee".
+- Capital One, Citi and Wells Fargo are issuers from the start.
+- The shipped fees, credits and rates were written by hand as of June 2026
+  and are yours to correct under More → Catalog; what you change or delete
+  is not put back.
+
 ## v2027.1.31
 
 - **Adding on Chase carries on after the first offer.** Pressing a tile's

@@ -60,8 +60,8 @@ A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build
 ### First steps
 
 1. Install the extension: download `cashbacks-extension.zip` from the [latest release](https://github.com/chinmay28/cashbacks/releases/latest), unzip it, and in `chrome://extensions` switch on Developer mode and **Load unpacked** the folder. Give it the server address and token, and open a card's offers page. The card and its offers appear in the dashboard.
-2. Under **Cards**, set each card's product name, open date and fee.
-3. Under **More → Catalog**, enter that product's credits and earn rates, or import a file shaped like [`examples/catalog.example.json`](examples/catalog.example.json). No catalog ships with the app.
+2. Under **Cards**, check what the server picked. A card whose name on the bank's page is a product the server knows (about forty ship with it, across Chase, American Express, Capital One, Citi, Bank of America, U.S. Bank, Wells Fargo, Bilt and PayPal) gets that product, its annual fee, its credits and its earn rates with nothing typed. Pick another product if it is wrong; your choice is kept. Set the open date.
+3. The shipped figures were written by hand and are right as of the date `GET /api/v1/products` reports; banks change them. Correct a credit or a rate under **More → Catalog**: what you change or delete stays that way. A product that is not in the list is added there, or by importing a file shaped like [`examples/catalog.example.json`](examples/catalog.example.json).
 4. Star the offers you mean to use. The queue, the alerts and the widget follow from there.
 5. Under **More → Places**, save the stores you visit, and switch on arrival alerts in the Android app: on reaching one, the phone names the card to use.
 6. Under **More → Statements**, import a card's CSV export now and then. Used offers and credits are matched to the credits that posted, and the ones that did not are flagged.
@@ -82,7 +82,8 @@ A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build
 | `internal/year` | Where each card's membership year stands: its dates, the fee, each credit's use and renewal |
 | `internal/stack`, `advise` | Phase 3: deals and stacking rules; which card, the weekly plan, places |
 | `internal/reconcile` | Phase 4: transaction import, matching, value against the fee |
-| `internal/catalog` | Reference data in and out as one file |
+| `internal/catalog` | Reference data in and out as one file; offers the standard products to the catalog once |
+| `internal/product` | The standard card products and the matching of a card's name to one |
 | `internal/api`, `server`, `web` | HTTP API; composition root and scheduled jobs; the dashboard, installable as a PWA |
 | `internal/version` | The calendar version, stamped at link time |
 | `cmd/cashbacksd`, `cmd/cashbacks-engine` | The server; the same server as the Android app launches it on the phone |

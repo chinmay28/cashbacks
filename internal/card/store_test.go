@@ -17,8 +17,8 @@ func store(t *testing.T) *Store {
 func TestIssuers(t *testing.T) {
 	s := store(t)
 	all, err := s.Issuers()
-	if err != nil || len(all) != 7 {
-		t.Fatalf("Issuers = %d, %v; want the seven seeded", len(all), err)
+	if err != nil || len(all) != 10 {
+		t.Fatalf("Issuers = %d, %v; want the ten seeded", len(all), err)
 	}
 	amex, _ := s.Issuer("amex")
 	if !amex.AutoAdd || amex.OfferScope != ScopeOneCard || amex.StaleAfterDays != 7 || !amex.Captures {
@@ -43,14 +43,14 @@ func TestIssuers(t *testing.T) {
 		t.Errorf("unknown issuer: %v", err)
 	}
 
-	citi, err := s.CreateIssuer("citi", "Citi")
+	citi, err := s.CreateIssuer("discover", "Discover")
 	if err != nil || citi.Captures {
 		t.Fatalf("CreateIssuer = %+v, %v; want a manual issuer", citi, err)
 	}
-	if _, err := s.UpdateIssuer("citi", IssuerPatch{AutoAdd: &on}); !errors.Is(err, ErrInvalid) {
+	if _, err := s.UpdateIssuer("discover", IssuerPatch{AutoAdd: &on}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("auto add at a manual issuer: %v", err)
 	}
-	if _, err := s.CreateIssuer("citi", "Citi"); !errors.Is(err, ErrConflict) {
+	if _, err := s.CreateIssuer("discover", "Discover"); !errors.Is(err, ErrConflict) {
 		t.Errorf("duplicate issuer: %v", err)
 	}
 	if _, err := s.CreateIssuer("Bad Id", "x"); !errors.Is(err, ErrInvalid) {
@@ -134,5 +134,85 @@ func TestCards(t *testing.T) {
 	}
 	if open, _ := s.OpenCards(date.New(2027, 1, 4)); len(open) != 2 {
 		t.Errorf("before the close date %d cards are open, want 2", len(open))
+	}
+}
+
+// A card's product is found from the name the bank's page gives it, with
+// the product's fee, and the owner's own choice is never overridden.
+func TestProductIsMatched(t *testing.T) {
+	s := store(t)
+
+	// A new card read from a page.
+	c, created, err := s.FindOrCreate("chase", "0806", "me", "Sapphire Reserve")
+	if err != nil || !created || c.Product != "Chase Sapphire Reserve" || c.ProductBy != ProductMatched || c.AnnualFee != 79500 {
+		t.Fatalf("new card = %+v, %v, %v", c, created, err)
+	}
+	// Read again: nothing changes.
+	again, created, err := s.FindOrCreate("chase", "0806", "me", "Sapphire Reserve")
+	if err != nil || created || again != c {
+		t.Fatalf("read again = %+v, %v, %v", again, created, err)
+	}
+
+	// A page that names no product leaves the card without one.
+	plain, _, err := s.FindOrCreate("usbank", "1111", "me", "")
+	if err != nil || plain.Product != "" || plain.ProductBy != "" || plain.AnnualFee != 0 {
+		t.Fatalf("unnamed card = %+v, %v", plain, err)
+	}
+	// ...until a later reading does name it.
+	named, _, err := s.FindOrCreate("usbank", "1111", "me", "Altitude® Go Visa Signature® Card")
+	if err != nil || named.Product != "U.S. Bank Altitude Go" || named.ProductBy != ProductMatched {
+		t.Fatalf("named later = %+v, %v", named, err)
+	}
+
+	// The owner's choice stands, whatever the page says afterwards.
+	other := "Chase Sapphire Preferred"
+	if _, err := s.Update(c.ID, Patch{Product: &other}); err != nil {
+		t.Fatal(err)
+	}
+	kept, _, err := s.FindOrCreate("chase", "0806", "me", "Sapphire Reserve")
+	if err != nil || kept.Product != other || kept.ProductBy != ProductOwner || kept.AnnualFee != 79500 {
+		t.Fatalf("after the owner's choice = %+v, %v", kept, err)
+	}
+
+	// A fee the owner typed is kept when the product is matched.
+	fee := money.Cents(55000)
+	typed, err := s.Create(Card{Issuer: "amex", Last4: "2222", Nickname: "Platinum Card®", AnnualFee: fee})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A product typed loosely before there was a list, as it is stored
+	// with nobody recorded as having chosen it.
+	loose, err := s.Create(Card{Issuer: "chase", Last4: "3333", Nickname: "travel"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.st.Exec(`UPDATE cards SET product = 'Chase sapphire reserve' WHERE id = ?`, string(loose.ID)); err != nil {
+		t.Fatal(err)
+	}
+	n, err := s.MatchAll()
+	if err != nil || n != 1 {
+		t.Fatalf("MatchAll = %d, %v; want the one unmatched card", n, err)
+	}
+	loose, _ = s.Card(loose.ID)
+	if typed.Product != "The Platinum Card" || typed.AnnualFee != fee {
+		t.Fatalf("typed fee = %+v", typed)
+	}
+	if loose.Product != "Chase Sapphire Reserve" || loose.AnnualFee != 79500 {
+		t.Fatalf("loose product = %+v", loose)
+	}
+	if n, err := s.MatchAll(); err != nil || n != 0 {
+		t.Fatalf("second MatchAll = %d, %v", n, err)
+	}
+
+	// Picking a standard product by hand brings its fee while none is known.
+	gold := "American Express Gold Card"
+	zero := money.Cents(0)
+	hand, err := s.Create(Card{Issuer: "amex", Last4: "4444", Nickname: "everyday"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hand, err = s.Update(hand.ID, Patch{Product: &gold, AnnualFee: &zero})
+	if err != nil || hand.AnnualFee != 32500 || hand.ProductBy != ProductOwner {
+		t.Fatalf("picked by hand = %+v, %v", hand, err)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/chinmay28/cashbacks/internal/date"
 	"github.com/chinmay28/cashbacks/internal/ids"
 	"github.com/chinmay28/cashbacks/internal/money"
+	"github.com/chinmay28/cashbacks/internal/product"
 	"github.com/chinmay28/cashbacks/internal/sqlite"
 )
 
@@ -131,6 +132,7 @@ func cardFromRow(r sqlite.Row) Card {
 		ID:            ID(r.Str("id")),
 		Issuer:        IssuerID(r.Str("issuer_id")),
 		Product:       r.Str("product"),
+		ProductBy:     r.Str("product_by"),
 		Nickname:      r.Str("nickname"),
 		Last4:         r.Str("last4"),
 		Owner:         r.Str("owner"),
@@ -198,13 +200,21 @@ func (s *Store) Create(c Card) (Card, error) {
 	if ok {
 		return Card{}, fmt.Errorf("%w: a %s card ending %s", ErrConflict, c.Issuer, c.Last4)
 	}
-	c.ID, c.FeeFirstOn = ID(ids.New()), date.Date{}
+	c.ID, c.FeeFirstOn, c.ProductBy = ID(ids.New()), date.Date{}, ""
+	if c.Product != "" {
+		c.ProductBy = ProductOwner
+	}
 	err = s.st.Exec(`INSERT INTO cards
-		(id, issuer_id, product, nickname, last4, owner, opened_on, annual_fee_cents, closed_on, downgrade_note, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		string(c.ID), string(c.Issuer), c.Product, c.Nickname, c.Last4, c.Owner,
+		(id, issuer_id, product, product_by, nickname, last4, owner, opened_on, annual_fee_cents, closed_on, downgrade_note, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		string(c.ID), string(c.Issuer), c.Product, c.ProductBy, c.Nickname, c.Last4, c.Owner,
 		sqlite.Date(c.OpenedOn), int64(c.AnnualFee), sqlite.Date(c.ClosedOn), c.DowngradeNote, sqlite.Time(s.now()))
-	return c, err
+	if err != nil {
+		return Card{}, err
+	}
+	// A card added with no product gets one from its nickname, if that
+	// names a standard product.
+	return s.match(c, "")
 }
 
 // FindOrCreate returns the card a capture names by issuer, last four digits
@@ -216,13 +226,63 @@ func (s *Store) FindOrCreate(issuer IssuerID, last4, owner, label string) (Card,
 		return Card{}, false, err
 	}
 	if ok {
-		return cardFromRow(row), false, nil
+		c, err := s.match(cardFromRow(row), label)
+		return c, false, err
 	}
-	if strings.TrimSpace(label) == "" {
-		label = fmt.Sprintf("%s ···%s", issuer, last4)
+	named := label
+	if strings.TrimSpace(named) == "" {
+		named = fmt.Sprintf("%s ···%s", issuer, last4)
 	}
-	c, err := s.Create(Card{Issuer: issuer, Last4: last4, Owner: owner, Nickname: label})
+	c, err := s.Create(Card{Issuer: issuer, Last4: last4, Owner: owner, Nickname: named})
 	return c, err == nil, err
+}
+
+// match finds the card's product in the standard set, from the name the
+// bank's page gives the card, then the card's nickname, then whatever is
+// in its product field, and stores it with the product's annual fee.
+//
+// It leaves alone a product the owner chose, and a fee that is already
+// known: the fee is filled in only while it is zero. With no match the
+// card is returned as it was.
+func (s *Store) match(c Card, label string) (Card, error) {
+	if c.ProductBy == ProductOwner {
+		return c, nil
+	}
+	p, ok := product.Standard().Match(string(c.Issuer), label, c.Nickname, c.Product)
+	if !ok {
+		return c, nil
+	}
+	fee := c.AnnualFee
+	if fee == 0 {
+		fee = money.Cents(p.AnnualFee)
+	}
+	if c.Product == p.Name && c.ProductBy == ProductMatched && c.AnnualFee == fee {
+		return c, nil
+	}
+	c.Product, c.ProductBy, c.AnnualFee = p.Name, ProductMatched, fee
+	return c, s.st.Exec(`UPDATE cards SET product = ?, product_by = ?, annual_fee_cents = ? WHERE id = ?`,
+		c.Product, c.ProductBy, int64(c.AnnualFee), string(c.ID))
+}
+
+// MatchAll matches every card whose product the owner has not chosen, and
+// returns how many it changed. It is run when the server starts, so that a
+// card gets its product without waiting for its page to be read again.
+func (s *Store) MatchAll() (int, error) {
+	cards, err := s.Cards()
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, c := range cards {
+		got, err := s.match(c, "")
+		if err != nil {
+			return n, err
+		}
+		if got != c {
+			n++
+		}
+	}
+	return n, nil
 }
 
 // Patch changes a card. A nil field is left alone. The issuer and the last
@@ -246,8 +306,14 @@ func (s *Store) Update(id ID, p Patch) (Card, error) {
 	if p.Nickname != nil {
 		c.Nickname = strings.TrimSpace(*p.Nickname)
 	}
-	if p.Product != nil {
-		c.Product = strings.TrimSpace(*p.Product)
+	if p.Product != nil && strings.TrimSpace(*p.Product) != c.Product {
+		// The owner's choice stands from here on. A standard product brings
+		// its fee while the card's own is not known.
+		c.Product, c.ProductBy = strings.TrimSpace(*p.Product), ProductOwner
+		if std, ok := product.Standard().Find(c.Product); ok && (p.AnnualFee == nil || *p.AnnualFee == 0) && c.AnnualFee == 0 {
+			p.AnnualFee = nil
+			c.AnnualFee = money.Cents(std.AnnualFee)
+		}
 	}
 	if p.Owner != nil {
 		c.Owner = strings.TrimSpace(*p.Owner)
@@ -275,9 +341,9 @@ func (s *Store) Update(id ID, p Patch) (Card, error) {
 	if clash {
 		return Card{}, fmt.Errorf("%w: %s already has a %s card ending %s", ErrConflict, c.Owner, c.Issuer, c.Last4)
 	}
-	err = s.st.Exec(`UPDATE cards SET nickname = ?, product = ?, owner = ?, opened_on = ?, annual_fee_cents = ?,
+	err = s.st.Exec(`UPDATE cards SET nickname = ?, product = ?, product_by = ?, owner = ?, opened_on = ?, annual_fee_cents = ?,
 		closed_on = ?, downgrade_note = ? WHERE id = ?`,
-		c.Nickname, c.Product, c.Owner, sqlite.Date(c.OpenedOn), int64(c.AnnualFee),
+		c.Nickname, c.Product, c.ProductBy, c.Owner, sqlite.Date(c.OpenedOn), int64(c.AnnualFee),
 		sqlite.Date(c.ClosedOn), c.DowngradeNote, string(id))
 	return c, err
 }
