@@ -49,6 +49,9 @@ type Item struct {
 	Title string
 	// Action says the one thing to do, in a few words.
 	Action string
+	// Note is one more line of what is known, such as when a credit was
+	// last used. It may be empty.
+	Note string
 	// Card and Merchant are empty when the item has none.
 	Card     card.ID
 	Merchant merchant.ID

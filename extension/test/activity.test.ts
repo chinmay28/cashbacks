@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { PageNotRecognisedError } from "../src/adapter";
+import { CardUnknownError, PageNotRecognisedError } from "../src/adapter";
 import { spec as chase } from "../src/activity/chase";
+import { spec as usbank } from "../src/activity/usbank";
 import { activityMatches, parseAmount, parsePosted, readActivity, type ActivitySpec } from "../src/activity/engine";
 import { findActivity } from "../src/activity/registry";
 import { findAdapter } from "../src/adapters/registry";
@@ -128,7 +129,7 @@ describe("Chase card activity", () => {
     expect(got.unread).toBe(0);
     expect(got.reading.card_last4).toBe("0806");
     expect(got.reading.card_label).toBe("Example Reserve");
-    expect(got.reading.adapter).toBe("chase-activity/2");
+    expect(got.reading.adapter).toBe("chase-activity/3");
     expect(got.reading.transactions).toEqual([
       { posted: "2026-12-28", amount_cents: 2114, description: "Example Delivery, EX DELIVERY MOONTEA" },
       { posted: "2026-12-21", amount_cents: 999, description: "Example Delivery, EXPASS" },
@@ -144,6 +145,41 @@ describe("Chase card activity", () => {
   });
 });
 
+describe("U.S. Bank account activity", () => {
+  const URL_USB = "https://onlinebanking.usbank.com/digital/servicing/account-dashboard";
+  const doc = loadFixture("usbank-activity", URL_USB);
+
+  it("is matched by its address", () => {
+    expect(findActivity(new URL(URL_USB))?.issuer).toBe("usbank");
+    expect(findActivity(new URL("https://onlinebanking.usbank.com/digital/servicing/dominjection/cashback-deals"))).toBeNull();
+  });
+
+  it("asks which card, offering the cards the page mentions and no other account", () => {
+    let thrown: unknown;
+    try {
+      readActivity(usbank, doc, env);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(CardUnknownError);
+    expect((thrown as CardUnknownError).choices).toEqual([
+      { last4: "4287", label: "Credit Card" },
+      { last4: "7064", label: "Credit Card" },
+    ]);
+  });
+
+  it("reads the rows for the card the owner picked", () => {
+    const got = readActivity(usbank, doc, env, { last4: "4287", label: "Credit Card" });
+    expect(got.reading.card_last4).toBe("4287");
+    expect(got.reading.adapter).toBe("usbank-activity/1");
+    expect(got.reading.transactions).toEqual([
+      { posted: "2027-01-01", amount_cents: 7999, description: "Example Wholesale" },
+      { posted: "2027-01-01", amount_cents: -7999, description: "Example Wholesale" },
+      { posted: "2026-12-30", amount_cents: 120410, description: "Example Grocer" },
+    ]);
+  });
+});
+
 describe("which reader a page gets", () => {
   it("an activity page is not an offers page, and the other way round", () => {
     expect(activityMatches(chase, new URL(URL_ACTIVITY))).toBe(true);
@@ -153,6 +189,7 @@ describe("which reader a page gets", () => {
     expect(findActivity(new URL("http://secure.chase.com/web/auth/dashboard#/dashboard/summary/1/CARD/BAC"))).toBeNull();
     expect(findActivity(new URL("https://secure.chase.com/web/auth/dashboard#/dashboard/overview"))).toBeNull();
     expect(findActivity(new URL("https://secure.chase.com/web/auth/dashboard#/dashboard/summary/1/DDA/CHK"))).toBeNull();
+    expect(findActivity(new URL("https://secure.chase.com/web/auth/dashboard#/dashboard/transactions/1/CARD/BAC"))?.issuer).toBe("chase");
   });
 });
 

@@ -137,3 +137,38 @@ func TestSafeAreaIsLeftOnce(t *testing.T) {
 		t.Error("app.js does not mark the page as the app's")
 	}
 }
+
+// The running version sits under the name, inside the brand link, and the
+// script fills it from the health endpoint.
+func TestTheVersionIsInTheHeader(t *testing.T) {
+	page := get(t, "/").Body.String()
+	brand := page[strings.Index(page, `<a class="brand"`):]
+	brand = brand[:strings.Index(brand, "</a>")]
+	if !strings.Contains(brand, `<span class="brand__version" id="version"></span>`) {
+		t.Errorf("the brand link holds no version: %s", brand)
+	}
+	if js := get(t, "/app.js").Body.String(); !strings.Contains(js, `getElementById("version").textContent = health.version`) {
+		t.Error("app.js does not write the version into the header")
+	}
+}
+
+// The page works from saved data when the server cannot be reached: the
+// helpers are served and kept with the shell, and the page has the bar
+// that says so.
+func TestThePageWorksFromSavedData(t *testing.T) {
+	if rec := get(t, "/offline.js"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "export function retryDelayMs") {
+		t.Errorf("offline.js: %d", rec.Code)
+	}
+	if !strings.Contains(get(t, "/sw.js").Body.String(), `"offline.js"`) {
+		t.Error("the service worker does not keep offline.js with the shell")
+	}
+	if !strings.Contains(get(t, "/").Body.String(), `id="offline"`) {
+		t.Error("the page has no place to say it is showing saved data")
+	}
+	app := get(t, "/app.js").Body.String()
+	for _, want := range []string{`from "./offline.js"`, "saved.put(path, data)", "wentOffline()"} {
+		if !strings.Contains(app, want) {
+			t.Errorf("app.js lacks %q", want)
+		}
+	}
+}

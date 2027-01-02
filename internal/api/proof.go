@@ -44,6 +44,25 @@ func (a *api) proofRoutes() {
 		rep, err := a.Reconcile.Reconcile()
 		return map[string]any{"imported": res, "reconciled": rep}, err
 	})
+	// GET /transactions/export?from=YYYY-MM-DD&to=YYYY-MM-DD returns the
+	// transactions that posted in those days, for another program to take:
+	// CountRoster pulls from here when its owner asks. Each item is an item
+	// of CountRoster's own import. Nothing is ever sent from this side.
+	a.handle("GET /transactions/export", func(r *http.Request) (any, error) {
+		from, err := queryDate(r, "from")
+		if err != nil {
+			return nil, err
+		}
+		to, err := queryDate(r, "to")
+		if err != nil {
+			return nil, err
+		}
+		txns, err := a.Reconcile.Export(from, to)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"from": from, "to": to, "transactions": txns}, nil
+	})
 	a.handle("GET /transactions", func(r *http.Request) (any, error) {
 		limit, err := queryInt(r, "limit", 200)
 		if err != nil {

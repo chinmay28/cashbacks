@@ -2,7 +2,7 @@
 // the server's add plan one offer at a time. No chrome.* calls here, so it
 // runs under test.
 
-import { PageNotRecognisedError, type CardHint, type IssuerAdapter } from "./adapter";
+import { CardUnknownError, PageNotRecognisedError, type CardHint, type IssuerAdapter } from "./adapter";
 import type { AddReport, Capture, HeldOffer, PlannedAdd, Result, SweepCard } from "./wire";
 
 export type Phase = "reading" | "sending" | "adding" | "done" | "unrecognised" | "error" | "paused" | "setup";
@@ -21,6 +21,9 @@ export interface PanelState {
   sweep: SweepCard[];
   /** True when the last capture can be sent again as it is. */
   canResend: boolean;
+  /** Set when the page does not say which card it is for: the cards it
+   *  mentions, for the owner to pick one. */
+  choices?: readonly CardHint[];
 }
 
 export interface Ui {
@@ -183,6 +186,7 @@ export class PageRunner {
     try {
       capture = await adapter.read(doc, { cardHint: this.deps.cardHint });
     } catch (e) {
+      if (e instanceof CardUnknownError) return this.show({ phase: "unrecognised", message: e.message, choices: e.choices });
       if (e instanceof PageNotRecognisedError) return this.show({ phase: "unrecognised", message: e.message });
       return this.show({ phase: "error", message: `reading failed: ${errText(e)}` });
     }

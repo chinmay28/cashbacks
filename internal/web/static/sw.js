@@ -4,10 +4,11 @@
 //
 // The shell is fetched from the server first and kept as a fallback, so a
 // new server version shows on the next load with nothing to invalidate.
-// The API is never touched: offers, credits and advice must be live, and a
-// reply carries the owner's data, which does not belong in a cache.
-const CACHE = "cashbacks-shell-v1";
-const SHELL = ["./", "app.css", "app.js", "icon.svg", "icon-192.png", "dev-badge.png", "dev-badge-full.png", "manifest.webmanifest"];
+// The API is never touched here: the page asks the server first every
+// time, and keeps the last answer to each read itself (offline.js), to
+// show when the server cannot be reached.
+const CACHE = "cashbacks-shell-v2";
+const SHELL = ["./", "app.css", "app.js", "offline.js", "icon.svg", "icon-192.png", "dev-badge.png", "dev-badge-full.png", "manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

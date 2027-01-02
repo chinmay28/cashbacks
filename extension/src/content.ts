@@ -7,11 +7,12 @@
 
 import type { IssuerAdapter } from "./adapter";
 import { findAdapter } from "./adapters/registry";
-import { PageNotRecognisedError } from "./adapter";
+import { CardUnknownError, PageNotRecognisedError, type CardHint } from "./adapter";
 import { activityCard, readActivity, type ActivityRead, type ActivitySpec } from "./activity/engine";
 import { findActivity } from "./activity/registry";
 import { send, type TabReply, type TabRequest } from "./messages";
 import { outline } from "./outline";
+import type { IssuerId } from "./wire";
 import { createPanel } from "./panel";
 import { PageRunner, type PanelState, type Transport } from "./runner";
 
@@ -122,6 +123,15 @@ function outlineNow(): string {
   return outline(document, { issuer: "none", version: 0, selectors: {}, look: ["offers", "transactions"] });
 }
 
+/** One line on what the extension makes of the page in view. */
+function statusNow(): string {
+  const adapter = currentAdapter();
+  if (adapter) return `This page: ${adapter.issuer} offers, reader ${adapter.version}.`;
+  const activity = currentActivity();
+  if (activity) return `This page: ${activity.issuer} transactions, reader ${activity.version}.`;
+  return "This page: nothing here is read. If it lists offers or transactions, copy the page details and send them.";
+}
+
 // Puts the page's outline on the clipboard, and says so. The press is the
 // owner's, which is what lets a page write to the clipboard.
 async function copyOutline(): Promise<void> {
@@ -168,7 +178,7 @@ function activityKey(spec: ActivitySpec): string {
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-async function tickActivity(spec: ActivitySpec, manual: boolean): Promise<void> {
+async function tickActivity(spec: ActivitySpec, manual: boolean, picked?: CardHint): Promise<void> {
   if (!manual && doneKey === activityKey(spec)) return;
   busy = true;
   try {
@@ -182,8 +192,15 @@ async function tickActivity(spec: ActivitySpec, manual: boolean): Promise<void> 
     idle(spec, "reading", "");
     let read: ActivityRead;
     try {
-      read = readActivity(spec, document, { now: () => new Date() }, begin.data.hint);
+      // A page that must be asked about every time never uses the
+      // remembered card: only the one just picked.
+      read = readActivity(spec, document, { now: () => new Date() }, spec.askCard ? picked : (picked ?? begin.data.hint));
     } catch (e) {
+      if (e instanceof CardUnknownError) {
+        lastChoices = e.choices;
+        panel.show({ phase: "unrecognised", issuer: spec.issuer, verified: spec.verified, message: e.message, held: [], sweep: [], canResend: false, choices: e.choices });
+        return;
+      }
       const known = e instanceof PageNotRecognisedError;
       return idle(spec, known ? "unrecognised" : "error", e instanceof Error ? e.message : String(e));
     }
@@ -211,19 +228,38 @@ async function tickActivity(spec: ActivitySpec, manual: boolean): Promise<void> 
 // The extension's own popup may ask for the outline of the tab in view, so
 // that a page no adapter reads yet can still be described.
 chrome.runtime.onMessage.addListener((req: TabRequest, sender, respond: (r: TabReply) => void) => {
-  if (sender.id !== chrome.runtime.id || sender.tab || req?.type !== "outline") return false;
+  if (sender.id !== chrome.runtime.id || sender.tab || (req?.type !== "outline" && req?.type !== "status")) return false;
   try {
-    respond({ ok: true, text: outlineNow() });
+    respond({ ok: true, text: req.type === "status" ? statusNow() : outlineNow() });
   } catch (e) {
     respond({ ok: false, error: e instanceof Error ? e.message : String(e) });
   }
   return false;
 });
 
+/** The cards last offered to the owner, to find the label of the one picked. */
+let lastChoices: readonly CardHint[] = [];
+
+// The owner said which card the page is for. On an offers page the pick is
+// remembered for the issuer, as if typed on the options page. On an
+// activity page that asks every time, it is used for this reading only.
+async function pickCard(last4: string): Promise<void> {
+  const hint: CardHint = lastChoices.find((c) => c.last4 === last4) ?? { last4 };
+  const activity = currentAdapter() ? null : currentActivity();
+  if (activity) return tickActivity(activity, true, hint);
+  const adapter = currentAdapter();
+  if (!adapter) return;
+  const saved = await send({ type: "hint", issuer: adapter.issuer as IssuerId, hint });
+  if (!saved.ok) return idle(adapter, "error", saved.error);
+  return tick(true);
+}
+
 panel.onAction((a) => {
   if (busy) return;
   if (a === "outline") {
     void copyOutline();
+  } else if (a.startsWith("card:")) {
+    void pickCard(a.slice(5));
   } else if (a === "read") {
     void tick(true);
   } else if (a === "resend" && runner) {

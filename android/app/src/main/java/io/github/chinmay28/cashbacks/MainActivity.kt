@@ -64,6 +64,13 @@ class MainActivity : Activity() {
     private var sentToSetup = false
     private var failed = false
 
+    /**
+     * True while the page on screen was loaded from the web view's own
+     * cache because the server did not answer. The page then shows what it
+     * saved and says so, and looks for the server itself.
+     */
+    private var fromCache = false
+
     private var fileChooser: ValueCallback<Array<Uri>>? = null
     private var textToSave: String? = null
     private var backCallback: OnBackInvokedCallback? = null
@@ -185,7 +192,9 @@ class MainActivity : Activity() {
         shown = config
         bridgeToken = config.token
         failed = false
+        fromCache = false
         notice.visibility = View.GONE
+        web.settings.cacheMode = WebSettings.LOAD_DEFAULT
         web.loadUrl(Origins.page(config.baseUrl, page))
     }
 
@@ -232,6 +241,16 @@ class MainActivity : Activity() {
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame) return
+            // The server did not answer. The page it served last time is in
+            // the web view's cache: show that once, and let it say that it
+            // is showing saved data. The API's answers are never in that
+            // cache (they are sent no-store); the page keeps its own.
+            if (!fromCache && shown != null) {
+                fromCache = true
+                view.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
+                view.loadUrl(Origins.page(shown!!.baseUrl, null))
+                return
+            }
             failed = true
             val where = shown?.baseUrl.orEmpty()
             showNotice(
@@ -256,6 +275,14 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openSetup() = runOnUiThread { this@MainActivity.openSetup() }
+
+        /** The page reached the server again: load from the network as usual. */
+        @JavascriptInterface
+        fun serverBack() = runOnUiThread {
+            if (!onOrigin) return@runOnUiThread
+            fromCache = false
+            web.settings.cacheMode = WebSettings.LOAD_DEFAULT
+        }
 
         /** Saves [text] as a file the owner picks the place for (a web view cannot download a blob). */
         @JavascriptInterface

@@ -104,6 +104,16 @@ async function handle(req: Request, sender: chrome.runtime.MessageSender): Promi
       return null;
     case "advice":
       return (await client()).advice(req.domain);
+    case "hint": {
+      // The owner's pick of the card an issuer's page is for, kept with
+      // the ones typed on the options page.
+      const issuer = ISSUERS.find((i) => i === req.issuer);
+      if (!issuer || !/^\d{4}$/.test(req.hint.last4)) throw new Error("a card is four digits at a known issuer");
+      const cfg = await loadConfig();
+      const label = req.hint.label?.slice(0, 80);
+      await chrome.storage.local.set({ hints: { ...cfg.hints, [issuer]: { last4: req.hint.last4, ...(label ? { label } : {}) } } });
+      return null;
+    }
     case "test":
       return (await client()).summary();
     case "lastCapture": {

@@ -62,6 +62,11 @@ type Status struct {
 	// said this card is enrolled.
 	Enrolled bool  `json:"enrolled"`
 	Uses     []Use `json:"uses"`
+	// LastUse is the latest use of the credit on the card on or before the
+	// window's last day, in this window or any earlier one. It is nil when
+	// none is on record. A use read from a statement has a Note that
+	// starts "posted:".
+	LastUse *Use `json:"last_use,omitempty"`
 }
 
 // Hooks lets later phases react to credit uses. Each runs inside the
@@ -327,8 +332,15 @@ func statuses(st sqlite.Storage, today, from, to date.Date) ([]Status, error) {
 					Enrolled: !r.Enrollment || enrolled[[2]string{r.ID, string(c.ID)}],
 					Uses:     []Use{},
 				}
+				// Uses are in order of the day used, so the last one kept
+				// is the latest.
 				for _, u := range uses[[2]string{r.ID, string(c.ID)}] {
-					if !u.UsedOn.Before(w.Start) && !u.UsedOn.After(w.End) {
+					if u.UsedOn.After(w.End) {
+						continue
+					}
+					last := u
+					s.LastUse = &last
+					if !u.UsedOn.Before(w.Start) {
 						s.Uses = append(s.Uses, u)
 						s.Used += u.Amount
 					}
@@ -353,6 +365,21 @@ func statuses(st sqlite.Storage, today, from, to date.Date) ([]Status, error) {
 		}
 	}
 	return out, nil
+}
+
+// LastUsed says when a credit was last used, for a person to read: "Last
+// used Dec 14, 2026: $300.00 (posted: TRAVEL CREDIT)", or that no use is
+// on record.
+func LastUsed(u *Use) string {
+	if u == nil {
+		return "No use on record"
+	}
+	day := time.Date(u.UsedOn.Year, u.UsedOn.Month, u.UsedOn.Day, 0, 0, 0, 0, time.UTC).Format("Jan 2, 2006")
+	s := fmt.Sprintf("Last used %s: %s", day, u.Amount)
+	if u.Note != "" {
+		s += " (" + u.Note + ")"
+	}
+	return s
 }
 
 // Current returns the window of each credit on each open card that is open
@@ -502,6 +529,7 @@ func (s Source) Items(_ context.Context, today date.Date) ([]queue.Item, error) 
 			Action:   action,
 			Card:     st.Card,
 			Merchant: st.Rule.Merchant,
+			Note:     LastUsed(st.LastUse),
 			AtRisk:   st.Remaining,
 			Valued:   true,
 			Deadline: st.Window.End,

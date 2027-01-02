@@ -21,11 +21,14 @@ import type { ActivitySpec } from "./engine";
 
 export const spec: ActivitySpec = {
   issuer: "chase",
-  version: 2,
+  version: 3,
   verified: false,
   hosts: ["secure.chase.com"],
   // The routes live in the URL hash. The offers hub is another adapter's.
-  path: /#\/dashboard\/summary\/[^/]+\/CARD\b/i,
+  // A card's summary page is the one that was outlined. The other two are
+  // matched so that a page of transactions elsewhere gets a panel that says
+  // it was not recognised, with Copy page details, instead of silence.
+  path: /#\/dashboard\/(?:summary\/[^/]+\/CARD\b|transactions\b|accountDetails\b)/i,
   purchases: "positive",
   cardInTitle: true,
   cardAnywhere: true,

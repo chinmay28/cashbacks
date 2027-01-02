@@ -33,7 +33,16 @@ p { margin: .4rem 0; }
   background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
-.brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; text-decoration: none; }
+/* The brand is a two-line lockup (name over version), so everything hangs
+   from the top instead of centring against the taller text block. */
+.brand { display: flex; align-items: flex-start; gap: .5rem; font-weight: 700; text-decoration: none; }
+.brand__text { display: flex; flex-direction: column; line-height: 1.15; }
+/* The running build, vYEAR.MONTH.<commit count>. Tabular figures, so the
+   number does not shift as the count rolls over. */
+.brand__version {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums;
+  font-size: .66rem; font-weight: 500; letter-spacing: .05em; color: var(--muted); min-height: 1em;
+}
 .tabs { display: flex; gap: .25rem; margin-left: auto; }
 .tabs a { padding: .4rem .75rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: .92rem; }
 .tabs a[aria-current="page"] { background: var(--primary); color: var(--primary-ink); }
@@ -153,6 +162,13 @@ p { margin: .4rem 0; }
 
 .banner { border-radius: var(--radius); padding: .7rem 1rem; margin: .6rem 0; border: 1px solid var(--border); }
 .banner--warn { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
+/* Saved data is on screen: said once, under the header, on every page. */
+.offline { display: flex; align-items: center; gap: .6rem; padding: .5rem 1rem; font-size: .88rem;
+  background: var(--warn-bg); color: var(--warn-ink);
+  /* Stays under the header as the page scrolls; app.js measures the header. */
+  position: sticky; top: var(--topbar-height, 0px); z-index: 4; }
+.offline[hidden] { display: none; }
+.offline .btn { flex: none; white-space: nowrap; }
 .empty { text-align: center; color: var(--muted); padding: 2rem 1rem; }
 
 progress { width: 100%; height: .5rem; border: 0; border-radius: 999px; overflow: hidden; background: var(--border); accent-color: var(--primary); }

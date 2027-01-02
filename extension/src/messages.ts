@@ -10,6 +10,7 @@ export type Request =
   | { type: "reading"; reading: Reading }
   | { type: "report"; reports: AddReport[] }
   | { type: "advice"; domain: string }
+  | { type: "hint"; issuer: IssuerId; hint: CardHint }
   | { type: "test" }
   | { type: "lastCapture" };
 
@@ -45,6 +46,7 @@ export interface ReplyData {
   capture: Result;
   reading: ReadingResult;
   report: null;
+  hint: null;
   advice: Advice;
   test: Summary;
   lastCapture: LastCapture | null;
@@ -60,7 +62,8 @@ export interface Config {
 }
 
 /** What a page of the extension asks the content script of a tab. */
-export type TabRequest = { type: "outline" };
+/** "outline": the page's outline. "status": one line on what reads it. */
+export type TabRequest = { type: "outline" } | { type: "status" };
 export type TabReply = { ok: true; text: string } | { ok: false; error: string };
 
 /** Sends a request to the background worker. Never rejects. */

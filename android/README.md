@@ -72,9 +72,20 @@ The web view loads one origin, the engine's or the server's, and opens any
 other link in the browser. That is what makes it safe to hand the page its
 token: the dashboard asks `window.CashbacksNative.token()` instead of
 showing its sign-in form, and the bridge answers only while the page on
-screen is on that origin. The bridge has two more calls: `openSetup()` for
-the settings screen, and `saveFile(name, text)`, which lets you pick where
-an export is saved, since a web view cannot download a blob.
+screen is on that origin. The bridge has three more calls: `openSetup()`
+for the settings screen, `saveFile(name, text)`, which lets you pick where
+an export is saved, since a web view cannot download a blob, and
+`serverBack()`, below.
+
+When the server does not answer, the app loads the page from the web
+view's cache, once, in place of the "cannot be reached" screen. The page
+then shows the data it saved at its last read, says so, and looks for the
+server itself: after five minutes, then after twice as long each time, up
+to an hour. When it finds it, it calls `serverBack()` and the web view
+loads from the network again. A phone that never opened the page has
+nothing cached and gets the "cannot be reached" screen as before. This
+matters only for a server elsewhere; the engine on the phone is always
+there.
 
 An intent may name a page to open (`#/advise`, from an arrival
 notification). Only a plain fragment is accepted, so nothing from outside
