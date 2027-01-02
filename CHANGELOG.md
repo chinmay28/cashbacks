@@ -18,6 +18,15 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.33
+
+- **The queue is soonest first.** It was ordered by dollars at risk per day
+  left, which put a large offer due in two weeks above a small one due
+  tomorrow, and treated anything with no end date as due today. What
+  lapses first is now at the top; items due the same day go by value; and
+  items with no date (an offer with no end shown, a reminder to read a
+  card's offers) come last.
+
 ## v2027.1.32
 
 - **Cards set themselves up.** The server ships about forty standard card

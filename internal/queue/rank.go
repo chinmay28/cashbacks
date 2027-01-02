@@ -15,17 +15,17 @@ type Ranked struct {
 	DaysLeft int
 }
 
-// Rank returns the items that can still be acted on, ordered by dollars at
-// risk per day left, highest first. It drops items whose Deadline is before
-// today and leaves its input untouched.
+// Rank returns the items that can still be acted on, the one to act on
+// soonest first. It drops items whose Deadline is before today and leaves
+// its input untouched.
 //
-// Items with no known value come after every valued item. Ties, and the items
-// with no known value, are ordered by fewer days left, then more dollars at
-// risk, then Ref, so that the order is the same on every run.
+// The order is by days left, fewest first. Items with the same days left
+// go by known value before unknown, then more dollars at risk, then Ref, so
+// that the order is the same on every run.
 //
-// An item with a zero SafeBy is ranked on its Deadline. An item with a zero
-// Deadline does not lapse: it is never dropped, and with no SafeBy either it
-// always has one day left.
+// An item with a zero SafeBy is ranked on its Deadline. An item with
+// neither date does not lapse: it is never dropped, it is reported with one
+// day left, and it comes after every item that has a date.
 func Rank(items []Item, today date.Date) []Ranked {
 	out := make([]Ranked, 0, len(items))
 	for _, it := range items {
@@ -52,21 +52,19 @@ func daysLeft(it Item, today date.Date) int {
 	return 1
 }
 
-// before reports whether a ranks ahead of b. Dollars per day are compared by
-// cross-multiplying, which keeps the comparison in whole numbers.
+// dated reports whether the item has a day to act by.
+func dated(it Item) bool { return !it.SafeBy.IsZero() || !it.Deadline.IsZero() }
+
+// before reports whether a ranks ahead of b.
 func before(a, b Ranked) bool {
-	if a.Valued != b.Valued {
-		return a.Valued
-	}
-	if a.Valued {
-		x := int64(a.AtRisk) * int64(b.DaysLeft)
-		y := int64(b.AtRisk) * int64(a.DaysLeft)
-		if x != y {
-			return x > y
-		}
+	if da, db := dated(a.Item), dated(b.Item); da != db {
+		return da
 	}
 	if a.DaysLeft != b.DaysLeft {
 		return a.DaysLeft < b.DaysLeft
+	}
+	if a.Valued != b.Valued {
+		return a.Valued
 	}
 	if a.AtRisk != b.AtRisk {
 		return a.AtRisk > b.AtRisk

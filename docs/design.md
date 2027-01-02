@@ -234,10 +234,10 @@ The server only knows what the extension has shown it. Each card has a last capt
 `queue.Rank` orders the queue:
 
 - Days left run from today to the safe-by date, today included, and are never less than one.
-- Items are ordered by dollars at risk divided by days left, highest first. A $10 offer due today outranks a $50 offer with ten days to go.
+- Items are ordered by days left, fewest first: what lapses soonest is at the top, whatever it is worth.
 - Items past their deadline are dropped.
-- Items with no known value come after every valued item.
-- Ties go to fewer days left, then more dollars, then the item's ref, so the order never changes between runs.
+- Items with no date at all (an offer with no end shown, a reminder to read a card's offers) come after every dated item.
+- Ties go to a known value before an unknown one, then more dollars, then the item's ref, so the order never changes between runs.
 
 `rank_test.go` covers each rule. A `Source` returns every open item and knows nothing about ranking, floors or alerts.
 
