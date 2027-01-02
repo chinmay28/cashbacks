@@ -18,7 +18,7 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
-## v2027.1.22
+## v2027.1.28
 
 - **The extension reads the Amex, Bank of America, Chase, PayPal and U.S.
   Bank offers pages.** The five adapters now follow the live pages. Only
