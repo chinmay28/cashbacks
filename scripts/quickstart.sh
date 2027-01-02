@@ -483,6 +483,18 @@ if [ -n "$NEW_TOKEN" ]; then
   It is kept in $ENV_FILE; read it again with: sudo grep TOKEN $ENV_FILE
 DONE
 fi
+# The extension runs in a browser on a computer, which is rarely this
+# machine, and a browser only takes an unpacked extension from its owner's
+# hand. So this says where the built one is and what to press.
+cat <<DONE
+
+  The browser extension (Chrome, Edge, Brave), on the computer you bank from:
+    1. Download and unzip
+       https://github.com/$(release_slug)/releases/latest/download/cashbacks-extension.zip
+    2. Open chrome://extensions, switch on Developer mode, press
+       "Load unpacked" and pick the unzipped cashbacks-extension folder.
+    3. On its options page, enter this server's address and the API token.
+DONE
 cat <<DONE
 ${C_DIM}
   Keep this on a private network (home LAN, Tailscale, VPN): the token is

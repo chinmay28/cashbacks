@@ -1,7 +1,7 @@
 name: Release
 
-# Publishes a GitHub release: the server as static binaries (with checksums)
-# and the Android app.
+# Publishes a GitHub release: the server as static binaries (with checksums),
+# the browser extension as a zip, and the Android app.
 #
 # What is a release is decided by CHANGELOG.md. A commit on main whose version
 # (scripts/version.sh) has a "## vYEAR.MONTH.PATCH" section there is released
@@ -114,6 +114,32 @@ jobs:
           (cd dist && for f in cashbacksd-linux-*; do sha256sum "$f" > "$f.sha256"; done)
           ls -lh dist
 
+      # The extension, built and zipped, so that loading it needs no Node:
+      # unzip, then "Load unpacked". Its version is the release's, which a
+      # manifest accepts as it is without the "v".
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Build the extension
+        run: |
+          set -euo pipefail
+          (cd extension && npm ci && npm test && npm run build)
+          VERSION="${TAG#v}" node -e '
+            const fs = require("fs"), p = "extension/dist/manifest.json";
+            const m = JSON.parse(fs.readFileSync(p, "utf8"));
+            m.version = process.env.VERSION;
+            fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
+          '
+          grep -q "\"version\": \"${TAG#v}\"" extension/dist/manifest.json
+          mkdir -p dist/cashbacks-extension
+          cp -r extension/dist/. dist/cashbacks-extension/
+          (cd dist && zip -qr cashbacks-extension.zip cashbacks-extension && rm -r cashbacks-extension \
+            && sha256sum cashbacks-extension.zip > cashbacks-extension.zip.sha256)
+          unzip -l dist/cashbacks-extension.zip
+
       - name: Assemble the release notes from CHANGELOG.md
         id: notes
         run: |
@@ -145,9 +171,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "==> release $TAG already exists; updating notes and assets"
             gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
-            gh release upload "$TAG" dist/cashbacksd-linux-* --clobber
+            gh release upload "$TAG" dist/cashbacksd-linux-* dist/cashbacks-extension.zip* --clobber
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes-file release-notes.md dist/cashbacksd-linux-*
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes-file release-notes.md dist/cashbacksd-linux-* dist/cashbacks-extension.zip*
           fi
           gh release view "$TAG" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
 

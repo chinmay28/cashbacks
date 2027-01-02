@@ -10,9 +10,15 @@ Expect each adapter to show "Page not recognised" until you have tuned it (see [
 
 Also not done: the built extension has not been loaded in a browser. The build, the type check and the tests pass; the first load in Chrome is still to do.
 
+## Get it
+
+Each [release](https://github.com/chinmay28/cashbacks/releases/latest) carries the built extension as `cashbacks-extension.zip`. Download it, unzip it, and go to [Load it](#load-it) with the unzipped `cashbacks-extension` folder. No Node is needed.
+
+The last step stays by hand. A browser takes an unpacked extension only from its owner, through **Load unpacked**; no installer may do it, and the one-click alternative is the Chrome Web Store, where this extension is not published.
+
 ## Build
 
-Needs Node 22.
+Only to change it. Needs Node 22.
 
 ```sh
 cd extension
@@ -26,7 +32,7 @@ npm run build      # writes dist/
 
 1. Open `chrome://extensions` (`edge://extensions`, `brave://extensions`).
 2. Turn on **Developer mode**.
-3. **Load unpacked** and pick `extension/dist`.
+3. **Load unpacked** and pick the unzipped `cashbacks-extension` folder, or `extension/dist` if you built it.
 
 After a rebuild, press the reload arrow on the extension's card and reload the issuer tab.
 
