@@ -819,3 +819,40 @@ func TestStaleSource(t *testing.T) {
 		t.Errorf("LastCaptures = %v", last)
 	}
 }
+
+// An offer whose page shows no end date stays live, and promises no deadline.
+func TestNoExpiry(t *testing.T) {
+	r := newRig(t)
+	open := sg("No Date Shown", SeenAdded)
+	open.Expires = NoExpiry
+	r.capture("1234", open)
+
+	o := r.only("1234", "No Date Shown")
+	if o.HasEnd() || o.Expires != NoExpiry {
+		t.Fatalf("offer = %+v, want no end date", o)
+	}
+	if n, err := r.s.ExpireAll(); err != nil || n != 0 {
+		t.Errorf("ExpireAll = %d, %v; an offer with no end date does not lapse", n, err)
+	}
+	if got := r.only("1234", "No Date Shown").Status; got != StatusAdded {
+		t.Errorf("status = %q, want added", got)
+	}
+
+	r.s.Star(ctx, o.ID, true)
+	items, err := QueueSource{DB: r.db}.Items(ctx, date.New(2027, 1, 10))
+	if err != nil || len(items) != 1 {
+		t.Fatalf("items = %v, %v; want one", items, err)
+	}
+	if it := items[0]; !it.Deadline.IsZero() || !it.SafeBy.IsZero() || it.Action != "Use it" {
+		t.Errorf("item = %+v; want no deadline", it)
+	}
+
+	// Seen again with the same terms it is the same offer, and it goes gone
+	// when the page stops showing it.
+	if res := r.capture("1234", open); res.New != 0 {
+		t.Errorf("second capture = %+v, want nothing new", res)
+	}
+	if res := r.capture("1234", sg("Another", SeenAvailable)); res.Gone != 1 {
+		t.Errorf("capture without it = %+v, want one gone", res)
+	}
+}

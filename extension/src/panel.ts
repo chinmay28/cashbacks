@@ -208,7 +208,7 @@ export function createPanel(doc: Document): Panel {
       }
       // A page that could not be read can be described, so that the
       // selectors can be fixed. The text goes to the clipboard only.
-      if (s.phase === "unrecognised") {
+      if (s.phase === "unrecognised" || (!s.verified && (s.phase === "done" || s.phase === "error"))) {
         const b = el("button", "", "Copy page details");
         b.title = "Copies an outline of this page's structure, for fixing the adapter. Account numbers are masked; nothing is sent.";
         b.addEventListener("click", () => action("outline"));

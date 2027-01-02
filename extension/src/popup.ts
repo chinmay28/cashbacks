@@ -6,7 +6,7 @@
 import { ISSUER_HOSTS } from "./adapters/registry";
 import { send, type LastCapture } from "./messages";
 import { formatCents } from "./parse/money";
-import type { Advice, AdviceOption } from "./wire";
+import { NO_EXPIRY, type Advice, type AdviceOption } from "./wire";
 
 const adviceEl = document.getElementById("advice")!;
 const lastEl = document.getElementById("last")!;
@@ -82,7 +82,7 @@ export function renderAdvice(root: HTMLElement, host: string, a: Advice): void {
     root.append(el("h3", "Offers here"));
     const ul = el("ul");
     for (const o of offers) {
-      ul.append(el("li", `${o.title} — ${o.card_nickname} ••${o.card_last4}, ${o.status}, expires ${o.expires}`));
+      ul.append(el("li", `${o.title} — ${o.card_nickname} ••${o.card_last4}, ${o.status}, ${o.expires === NO_EXPIRY ? "no end date shown" : `expires ${o.expires}`}`));
     }
     root.append(ul);
   }

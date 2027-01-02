@@ -1,26 +1,40 @@
 <!doctype html>
-<!-- SYNTHETIC FIXTURE. Invented markup and invented merchants; not a copy of any real issuer page. -->
-<html lang="en"><head><title>Offers</title></head>
+<!-- SYNTHETIC FIXTURE. Invented merchants. The structure follows an outline of the live deals page (January 2027); the tile for an activated deal is a guess. -->
+<html lang="en"><head><title>OfferHub Load</title></head>
 <body>
-  <div data-testid="offers-account">Example Cash+ Card ending in 1357</div>
-  <ul>
-    <li data-testid="offer-item" data-offer-id="us-31">
-      <h3 data-testid="offer-merchant-name">Example Store</h3>
-      <p data-testid="offer-description">Get $15 back on $75+</p>
-      <span data-testid="offer-end-date">Ends January 31, 2027</span>
-      <button data-testid="offer-activate" aria-pressed="false">Activate</button>
-    </li>
-    <li data-testid="offer-item" data-offer-id="us-32">
-      <h3 data-testid="offer-merchant-name">Sample Pharmacy</h3>
-      <p data-testid="offer-description">Earn 8% back, up to $12</p>
-      <span data-testid="offer-end-date">Ends 2027-02-05</span>
-      <button data-testid="offer-activate" aria-pressed="true">Activated</button>
-    </li>
-    <li data-testid="offer-item" data-offer-id="us-33">
-      <h3 data-testid="offer-merchant-name">Placeholder Outfitters</h3>
-      <p data-testid="offer-description">Earn 5% back</p>
-      <span data-testid="offer-end-date">While supplies last</span>
-      <button data-testid="offer-activate" aria-pressed="false">Activate</button>
-    </li>
+  <ul class="inlineMenu">
+    <li><a role="link"><p>Checking ...1111</p></a></li>
+    <li><a role="link"><p>Credit Card ...2222</p></a></li>
   </ul>
+  <div class="vicinityCard__wrapper">
+    <section class="vicinityCard__contentWrapper">
+      <div class="vicinityCard__favorite-wrapper"><button type="button" aria-label="Non Favorited deal"></button></div>
+      <button class="vicinityCard__center-rail" type="button" aria-label="Offer from Example Garden 20% cash back">
+        <div class="vicinityCard__image-wrapper"><img alt="Example Garden"></div>
+        <section class="vicinityCard__contentInsight vicinityCard__offer">
+          <p class="vicinityCard__offer--head">Example Garden</p>
+          <p class="vicinityCard__offer--title">20% cash back</p>
+        </section>
+      </button>
+      <div class="vicinityCard__activate--button">
+        <p class="vicinityCard__activate--text"><span class="usb-badge"><span class="usb-badge--text">Online only</span></span></p>
+        <span data-testid="activate-offer" class="vicinityCard__activate-offer"><span id="activateOffer"><svg aria-hidden="true"><title>Activate Offer</title></svg></span></span>
+      </div>
+    </section>
+  </div>
+  <div class="vicinityCard__wrapper">
+    <section class="vicinityCard__contentWrapper">
+      <button class="vicinityCard__center-rail" type="button" aria-label="Offer from Sample Pizzeria 5% cash back">
+        <div class="vicinityCard__image-wrapper"><img alt="Sample Pizzeria"></div>
+        <section class="vicinityCard__contentInsight vicinityCard__offer">
+          <p class="vicinityCard__offer--head">Sample Pizzeria</p>
+          <p class="vicinityCard__offer--title">5% cash back</p>
+        </section>
+      </button>
+      <div class="vicinityCard__activate--button">
+        <p class="vicinityCard__activate--text"><span class="usb-badge"><span class="usb-badge--text">In store only</span></span></p>
+        <span data-testid="activated-offer" class="vicinityCard__activated-offer"></span>
+      </div>
+    </section>
+  </div>
 </body></html>

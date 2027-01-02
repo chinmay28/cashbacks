@@ -2,6 +2,10 @@
 // contract; the Go side lives in internal/offer/capture.go, plan.go and
 // reward.go.
 
+/** The expiry of an offer whose page shows no end date: the last date there
+ *  is, which the server knows by the same value (offer.NoExpiry). */
+export const NO_EXPIRY = "9999-12-31";
+
 export const ISSUERS = ["amex", "chase", "bofa", "usbank", "bilt", "paypal", "bananarepublic"] as const;
 export type IssuerId = (typeof ISSUERS)[number];
 

@@ -1,32 +1,37 @@
-// U.S. Bank (card offers) adapter.
+// U.S. Bank (cash-back deals) adapter.
 //
-// UNVERIFIED: the host, URL pattern and every selector below are best guesses
-// written without sight of the live page. They match the synthetic fixture in
-// fixtures/usbank.html and nothing else is known to work. Tune them with the
-// real page open (see README.md, "Tuning an adapter"), then set
-// `verified: true` and raise `version`.
-
+// PARTLY CHECKED: the offer tile, the merchant and the headline were taken
+// from an outline of the live deals page (January 2027). Not checked: what a
+// tile looks like once its deal is activated, and activating. `verified`
+// stays false until both are.
+//
+// What the live page showed:
+//   - a tile is section.vicinityCard__contentWrapper; its merchant and
+//     headline are the two paragraphs of .vicinityCard__offer;
+//   - tiles carry no end date, so deals are read with none;
+//   - the deals are the customer's, not one card's, and the page's menus
+//     list every account. The card is therefore the one set on the options
+//     page, and never read from the page.
 import { makeAdapter, type IssuerSpec } from "./engine";
 
 export const spec: IssuerSpec = {
   issuer: "usbank",
-  version: 1,
+  version: 2,
   verified: false,
   hosts: ["onlinebanking.usbank.com"],
   path: /offers|cash-?back-?deals/i,
   pointsProgram: "",
+  expiry: "optional",
   selectors: {
-    offerCard: ['[data-testid="offer-item"]', '[class*="offer-item"]', 'li[class*="offer"]'],
-    merchant: ['[data-testid="offer-merchant-name"]', '[class*="merchant"]', "h3", "img[alt]@alt"],
-    title: ['[data-testid="offer-description"]', '[class*="offer-desc"]', "p"],
-    terms: ['[data-testid="offer-details"]'],
-    category: ['[data-testid="offer-category"]'],
-    expiry: ['[data-testid="offer-end-date"]', '[class*="end-date"]', '[class*="expir"]'],
-    issuerRef: ["@data-offer-id"],
-    addedMarker: ['[data-testid="offer-activated"]', '[aria-pressed="true"]', '[class*="activated"]'],
-    addButton: ['button[data-testid="offer-activate"]', 'button[aria-label^="Activate" i]', 'button[aria-label^="Add offer" i]'],
-    cardLabel: ['[data-testid="offers-account"]', '[class*="account-selector"]', '[class*="account-name"]'],
-    loadMore: ['button[data-testid="offers-view-more"]', 'button[class*="view-more"]'],
+    offerCard: ["section.vicinityCard__contentWrapper", '[class*="vicinityCard__contentWrapper"]'],
+    merchant: [".vicinityCard__offer--head", "img[alt]@alt"],
+    title: [".vicinityCard__offer--title"],
+    category: [".vicinityCard__activate--text"],
+    expiry: ['[class*="vicinityCard__expir"]', '[class*="expir"]'],
+    // Guesses: the live page was outlined with no deal activated.
+    addedMarker: ['[data-testid="activated-offer"]', '[data-testid="offer-activated"]', '[class*="activated-offer"]'],
+    addButton: ['[data-testid="activate-offer"]'],
+    cardLabel: [],
   },
   lists: { mode: "single" },
 };

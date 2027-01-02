@@ -4,13 +4,15 @@ A Manifest V3 extension for Chrome, Edge and Brave. While you are signed in to a
 
 ## Status: selectors are unverified
 
-**No adapter has been run against a live issuer page.** The hosts, URL patterns and CSS selectors in `src/adapters/*.ts` are best guesses, written without sight of the real pages. Each adapter is marked `verified: false`, and the on-page panel says so. They are tested only against the invented pages in `fixtures/`.
+**Two adapters follow the live page; none is fully checked.** Chase and U.S. Bank take their offer tiles, merchants and headlines from outlines of the live pages (January 2027). What an added offer looks like there, and adding one, are still guesses: on Chase the add control is one the extension will not press, so adding does not work there yet. The other five adapters are best guesses written without sight of the real pages. Every adapter is marked `verified: false`, and the on-page panel says so.
+
+Chase and U.S. Bank show no end date on their tiles, so their offers are recorded with none ("no end date shown") and leave when the page stops listing them. U.S. Bank's deals belong to the customer and not to one card, and its page lists every account: set the card's last four digits for U.S. Bank on the options page, and the deals are filed under that card.
 
 Expect each adapter to show "Page not recognised" until you have tuned it (see [Tuning an adapter](#tuning-an-adapter)). That is the safe failure: a page the adapter cannot read sends nothing to the server.
 
 When that happens, press **Copy page details** in the panel. It puts an outline of the page on the clipboard: what each of the adapter's selectors matched, the structure of the first two things that look like offers, and the elements that look like the card's name. That text is what a selector fix needs. It is made only when you press the button and it goes only to the clipboard. Form values, links, cookies and storage are not read, and any run of five or more digits is masked; a card's last four digits stay. Read it before you paste it anywhere.
 
-The card is the one exception to "no guess": when no selector finds the card's name, the page's only masked four digits outside the offers ("...0806") are taken as the card. Two different ones on the page and nothing is read.
+On a page that belongs to one card (Chase), when no selector finds the card's name the page's only masked four digits outside the offers ("...0806") are taken as the card. Two different ones on the page and nothing is read. While an adapter is unverified the button stays in the panel after a reading too, so a page that reads can still be described.
 
 The built extension loads in Chrome and Brave and its panel works on a stand-in page. No live issuer page is read yet.
 

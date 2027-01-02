@@ -112,7 +112,8 @@ async function copyOutline(): Promise<void> {
   } catch (e) {
     message = `The page details could not be copied: ${e instanceof Error ? e.message : String(e)}`;
   }
-  idle(adapter, "unrecognised", message);
+  // Shown as its own state, so that a reading's result is not relabelled.
+  idle(adapter, "paused", message);
 }
 
 panel.onAction((a) => {
