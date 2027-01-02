@@ -1,36 +1,44 @@
-// PayPal (offers) adapter.
+// PayPal (Offers) adapter.
 //
-// UNVERIFIED: the host, URL pattern and every selector below are best guesses
-// written without sight of the live page. They match the synthetic fixture in
-// fixtures/paypal.html and nothing else is known to work. Tune them with the
-// real page open (see README.md, "Tuning an adapter"), then set
-// `verified: true` and raise `version`.
+// PARTLY CHECKED: the offer card, its merchant, headline and save button were
+// taken from an outline of the live page (January 2027). Not checked: what a
+// saved offer looks like, where saved offers are listed, and saving.
+// `verified` stays false until they are.
 //
-// PayPal offers are saved to the account, not to one card, and the page may
-// show no card digits at all. When it does not, the owner sets the last four
-// digits of the PayPal card on the options page (the card hint).
+// What the live page showed:
+//   - a card is section[data-cy="tertiary_offer_card"]; the page may hold
+//     other kinds of card, so any data-cy ending in "_offer_card" is taken;
+//   - cards carry no end date, so offers are read with none;
+//   - the page names no card: offers belong to the PayPal account. The card
+//     is the one set on the options page;
+//   - the logo's alt text is the word "Logo", so it is never the merchant.
+//
+// Until the list of saved offers is known, every capture is sent as partial:
+// the server adds and updates offers and marks none gone.
 import { makeAdapter, type IssuerSpec } from "./engine";
 
 export const spec: IssuerSpec = {
   issuer: "paypal",
-  version: 1,
+  version: 2,
   verified: false,
   hosts: ["www.paypal.com"],
   path: /^\/offers(?:[/?#]|$)/i,
   pointsProgram: "PayPal Rewards",
+  expiry: "optional",
+  partial: true,
   selectors: {
-    offerCard: ['[data-testid="offer-tile"]', '[data-pa-click*="offer"]', '[class*="offer_tile"]', '[class*="OfferTile"]'],
-    merchant: ['[data-testid="offer-tile-merchant"]', '[class*="merchant"]', "img[alt]@alt"],
-    title: ['[data-testid="offer-tile-headline"]', '[class*="headline"]', "h3"],
-    terms: ['[data-testid="offer-tile-terms"]'],
-    category: ['[data-testid="offer-tile-category"]'],
-    expiry: ['[data-testid="offer-tile-expiry"]', '[class*="expir"]'],
+    offerCard: ['section[data-cy$="_offer_card"]', '[data-cy$="_offer_card"]'],
+    merchant: ['[data-cy$="offer_card__tile"] p[data-ppui-info^="caption-text"]'],
+    title: ['[data-cy$="offer_card__tile"] p[data-ppui-info^="body-text"]'],
+    category: ['[data-cy$="offer_card__tile"] div div p[data-ppui-info^="caption-text"]'],
+    expiry: ['[data-cy*="expir"]'],
     issuerRef: ["@data-offer-id"],
-    addedMarker: ['[data-testid="offer-tile-saved"]', 'button[aria-pressed="true"]', '[class*="saved"]'],
-    addButton: ['button[data-testid="offer-tile-save"]', 'button[aria-label^="Save offer" i]'],
-    cardLabel: ['[data-testid="offers-funding-card"]', '[class*="funding-card"]'],
-    loadMore: ['button[data-testid="offers-show-more"]', 'button[class*="show-more"]'],
+    // Guesses: the live page was outlined with no offer saved.
+    addedMarker: ['button[data-cy*="auto_save"][aria-pressed="true"]', 'button[data-cy*="unsave"]', 'button[data-cy*="saved"]'],
+    addButton: ['button[data-cy="base_offer_card__auto_save"]'],
+    cardLabel: [],
   },
+  addedText: /^(?:saved|offer saved|remove offer|unsave offer)$/i,
   lists: { mode: "single" },
 };
 
