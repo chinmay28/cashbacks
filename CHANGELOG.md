@@ -18,6 +18,47 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.36
+
+- **The version is under the app's name in the header**, as a two-line
+  lockup, in place of the line at the foot of the page. It is the same
+  `vYEAR.MONTH.PATCH` the server and the release carry.
+- **The extension's popup says what it makes of the page**: which reader
+  the page gets (offers or transactions, and its version), or that nothing
+  reads it, or that the page needs a reload, with the extension's own
+  version. For when a page shows no panel.
+- Chase pages of transactions other than a card's summary page now get a
+  panel too, which says the page was not recognised and offers Copy page
+  details.
+- **U.S. Bank: the panel asks which card.** Its deals page and its account
+  dashboard never say which card they are for, which is why the page was
+  "not recognised". The panel now lists the credit cards the page
+  mentions; press one. For deals the choice is remembered (it is the card
+  on the options page). Checking and savings accounts are never offered.
+- **U.S. Bank transactions are read** from the account dashboard, the same
+  way as Chase's. The dashboard has one address for every account, so the
+  panel asks which card at every reading and remembers nothing: press the
+  card whose transactions are on screen. Unverified: pending rows.
+- **Each credit says when it was last used**, on the Queue and on Credits:
+  the day, the amount and, when it was read from a statement, the
+  statement's words; or "No use on record". A use is read from your
+  transactions when the credit has statement text (Credits, edit the
+  credit); the Sapphire Reserve travel credit ships with it, the others
+  ship without, since the banks' wording is not known here.
+- **Transactions can be pulled by another program**:
+  `GET /api/v1/transactions/export?from=YYYY-MM-DD&to=YYYY-MM-DD` returns
+  the transactions that posted in those days, each one an item of
+  CountRoster's transaction import (`date`, `description`, `amount`,
+  `account`). Cashbacks sends nothing anywhere by itself; CountRoster asks,
+  when you tell it to, for the days you name.
+- **The dashboard and the Android app work while the server is
+  unreachable.** They show the data saved at the last read, under a bar
+  that says so and from when, and update when the server is back. The
+  server is looked for five minutes after it was found missing, then after
+  10, 20 and 40 minutes, then every hour; **Try now** looks at once.
+  Nothing can be changed meanwhile. The saved data is in the app's own
+  storage on the device, and is dropped when the token is refused.
+
 ## v2027.1.35
 
 - **Archive an offer you do not want to see.** Each offer has an Archive

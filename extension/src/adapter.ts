@@ -9,6 +9,18 @@ export class PageNotRecognisedError extends Error {
   }
 }
 
+/** The page was read but does not say which card it is for. `choices` are
+ *  the cards the page mentions anywhere, for the owner to pick from. */
+export class CardUnknownError extends PageNotRecognisedError {
+  constructor(
+    message: string,
+    readonly choices: readonly CardHint[],
+  ) {
+    super(message);
+    this.name = "CardUnknownError";
+  }
+}
+
 /** The card the owner says a page belongs to, used only when the page itself
  *  shows no last four digits (set on the options page). */
 export interface CardHint {

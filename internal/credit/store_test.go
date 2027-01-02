@@ -220,6 +220,9 @@ func TestSource(t *testing.T) {
 		di.Ref != "credit:"+dining.ID+":"+string(r.gold.ID)+":2027-01-01" {
 		t.Errorf("dining item = %+v", di)
 	}
+	if di.Note != "No use on record" {
+		t.Errorf("note of a credit never used = %q", di.Note)
+	}
 	if tr := got["Example Gold Card: Travel credit"]; tr.Action != "Enroll at the issuer, then use it" || tr.Deadline != date.New(2027, 3, 2) {
 		t.Errorf("travel item = %+v", tr)
 	}
@@ -232,9 +235,11 @@ func TestSource(t *testing.T) {
 	if _, ok := items()["Example Gold Card: Dining credit"]; ok {
 		t.Error("a used-up credit is still in the queue")
 	}
-	// Next month the window is new and the credit is back.
+	// Next month the window is new and the credit is back, and it still
+	// says when it was last used.
 	today = date.New(2027, 2, 1)
-	if di := items()["Example Gold Card: Dining credit"]; di.AtRisk != 1000 || di.Deadline != date.New(2027, 2, 28) {
+	if di := items()["Example Gold Card: Dining credit"]; di.AtRisk != 1000 || di.Deadline != date.New(2027, 2, 28) ||
+		di.Note != "Last used Jan 10, 2027: $6.00" {
 		t.Errorf("next month = %+v", di)
 	}
 }
@@ -363,5 +368,43 @@ func TestWindowsFollowTheFeeWhenNoOpenDate(t *testing.T) {
 	got := on()
 	if len(got) != 1 || got[0].Window.Start != date.New(2026, 8, 14) || got[0].Window.End != date.New(2027, 8, 13) {
 		t.Fatalf("windows from the fee date: %+v", got)
+	}
+}
+
+func TestLastUse(t *testing.T) {
+	r := newRig(t)
+	dining := r.rule(t, Rule{Name: "Dining credit", Amount: 1000, Cycle: Monthly, Basis: Calendar})
+	if _, err := r.s.Record(dining.ID, r.gold.ID, date.New(2026, 11, 3), 250, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.s.Record(dining.ID, r.gold.ID, date.New(2026, 12, 20), 700, "posted: DINING CREDIT"); err != nil {
+		t.Fatal(err)
+	}
+	all, err := statuses(r.db, date.New(2027, 1, 10), date.New(2026, 11, 1), date.New(2027, 1, 31))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each window says the latest use up to its own end: November its
+	// own, December its own, and January, with none, December's.
+	want := map[string]string{
+		"2026-11-01": "Last used Nov 3, 2026: $2.50",
+		"2026-12-01": "Last used Dec 20, 2026: $7.00 (posted: DINING CREDIT)",
+		"2027-01-01": "Last used Dec 20, 2026: $7.00 (posted: DINING CREDIT)",
+	}
+	seen := 0
+	for _, st := range all {
+		if st.Rule.ID != dining.ID {
+			continue
+		}
+		seen++
+		if got := LastUsed(st.LastUse); got != want[st.Window.Start.String()] {
+			t.Errorf("window %s: %q, want %q", st.Window.Start, got, want[st.Window.Start.String()])
+		}
+	}
+	if seen != 3 {
+		t.Errorf("windows seen = %d, want 3", seen)
+	}
+	if st := all[len(all)-1]; st.Used != 0 || len(st.Uses) != 0 {
+		t.Errorf("an earlier window's use counts in January: %+v", st)
 	}
 }

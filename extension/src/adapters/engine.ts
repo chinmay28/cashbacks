@@ -12,7 +12,7 @@
 //   - A page it cannot read is reported as not recognised; it never returns
 //     an empty capture.
 
-import { PageNotRecognisedError, type IssuerAdapter, type ReadOptions } from "../adapter";
+import { CardUnknownError, PageNotRecognisedError, type IssuerAdapter, type ReadOptions } from "../adapter";
 import { outline } from "../outline";
 import { parseExpiry } from "../parse/dates";
 import { identify, type CardIdentity } from "../parse/last4";
@@ -277,7 +277,24 @@ export function soleCardOnPage(spec: IssuerSpec, doc: Document): CardIdentity | 
 /** The only masked four digits on the page, outside the elements that
  *  `within` selects (offers, or transactions), or null. */
 export function soleMaskedCard(doc: Document, within: readonly string[]): CardIdentity | null {
-  if (!doc.body) return null;
+  const all = maskedCards(doc, within, 2);
+  return all.length === 1 ? all[0]! : null;
+}
+
+// Accounts that are never a card: a bank's menu lists them beside the cards.
+const NOT_A_CARD = /\b(?:checking|savings|deposit|money market|loan|mortgage|certificate|brokerage|investment)\b/i;
+
+/** The cards the page mentions outside the elements `within` selects, for
+ *  the owner to pick from when the page does not say which one it is for.
+ *  Accounts named as anything but a card are left out. */
+export function cardChoices(doc: Document, within: readonly string[]): CardIdentity[] {
+  return maskedCards(doc, within, 12).filter((c) => !NOT_A_CARD.test(c.label));
+}
+
+/** Every distinct masked four digits on the page, in page order, up to
+ *  `limit`. */
+function maskedCards(doc: Document, within: readonly string[], limit: number): CardIdentity[] {
+  if (!doc.body) return [];
   const found = new Map<string, CardIdentity>();
   const texts = doc.createTreeWalker(doc.body, 4 /* NodeFilter.SHOW_TEXT */);
   for (let n = texts.nextNode(); n; n = texts.nextNode()) {
@@ -292,9 +309,9 @@ export function soleMaskedCard(doc: Document, within: readonly string[]): CardId
     const around = el.parentElement ? textOf(el.parentElement) : "";
     const wider = around.length <= 80 ? identify(around) : null;
     if (!found.has(id.last4)) found.set(id.last4, wider?.last4 === id.last4 && wider.label ? wider : id);
-    if (found.size > 1) return null;
+    if (found.size >= limit) break;
   }
-  return found.size === 1 ? [...found.values()][0]! : null;
+  return [...found.values()];
 }
 
 function closestSel(el: Element, selector: string): boolean {
@@ -553,7 +570,7 @@ export async function readWithSpec(
   const hint = opts.cardHint && /^\d{4}$/.test(opts.cardHint.last4) ? opts.cardHint : undefined;
   const last4 = fromPage?.last4 ?? hint?.last4;
   if (!last4) {
-    throw new PageNotRecognisedError("the page does not show which card these offers belong to");
+    throw new CardUnknownError("the page does not show which card these offers belong to", cardChoices(doc, spec.selectors.offerCard));
   }
   const label = fromPage?.label || hint?.label || "";
 

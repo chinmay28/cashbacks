@@ -18,6 +18,7 @@ type queueItem struct {
 	Kind     queue.Kind  `json:"kind"`
 	Title    string      `json:"title"`
 	Action   string      `json:"action"`
+	Note     string      `json:"note,omitempty"`
 	Card     card.ID     `json:"card,omitempty"`
 	Merchant merchant.ID `json:"merchant,omitempty"`
 	AtRisk   money.Cents `json:"at_risk_cents"`
@@ -28,7 +29,7 @@ type queueItem struct {
 }
 
 func toQueueItem(r queue.Ranked) queueItem {
-	return queueItem{Ref: r.Ref, Kind: r.Kind, Title: r.Title, Action: r.Action, Card: r.Card, Merchant: r.Merchant,
+	return queueItem{Ref: r.Ref, Kind: r.Kind, Title: r.Title, Action: r.Action, Note: r.Note, Card: r.Card, Merchant: r.Merchant,
 		AtRisk: r.AtRisk, Valued: r.Valued, Deadline: r.Deadline, SafeBy: r.SafeBy, DaysLeft: r.DaysLeft}
 }
 

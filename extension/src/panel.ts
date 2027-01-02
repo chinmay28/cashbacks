@@ -48,7 +48,8 @@ button.x { border: none; background: none; padding: 0 4px; font-size: 16px; line
 }
 `;
 
-export type PanelAction = "read" | "resend" | "outline";
+/** "card:1234" is the owner's pick of the card a page is for. */
+export type PanelAction = "read" | "resend" | "outline" | `card:${string}`;
 
 export interface Panel extends Ui {
   hide(): void;
@@ -72,6 +73,13 @@ export function describe(s: PanelState): { tone: "ok" | "busy" | "bad" | "idle";
       lines.push("Reading offers…");
       break;
     case "unrecognised":
+      if (s.choices && s.choices.length > 0) {
+        // The page was read; only the card is missing, and the owner can
+        // say which it is.
+        tone = "busy";
+        lines.push("Read, and not sent yet: this page does not say which card it is for.");
+        break;
+      }
       tone = "bad";
       lines.push("Page not recognised. Nothing was sent.");
       if (s.message) lines.push(s.message);
@@ -183,7 +191,7 @@ export function createPanel(doc: Document): Panel {
       head.append(name, close);
       box.append(head);
 
-      for (const line of d.lines) box.append(el("p", s.phase === "error" || s.phase === "unrecognised" ? "bad" : "", line));
+      for (const line of d.lines) box.append(el("p", d.tone === "bad" ? "bad" : "", line));
 
       if (d.sweep.length > 0) {
         box.append(el("p", "warn", "Before offers can be added here, also open these cards' offers pages:"));
@@ -193,6 +201,18 @@ export function createPanel(doc: Document): Panel {
       }
       if (!s.verified) {
         box.append(el("p", "muted", "This adapter's selectors are not yet verified against the live page."));
+      }
+
+      // The page names no card: the owner says which, once.
+      if (s.choices) {
+        box.append(el("p", "", s.choices.length > 0 ? "Which card is this page for?" : "Set this bank's card (last four digits) in the extension's options."));
+        const pick = el("div", "actions", "");
+        for (const c of s.choices) {
+          const b = el("button", "", `${c.label || "Card"} ••${c.last4}`);
+          b.addEventListener("click", () => action(`card:${c.last4}`));
+          pick.append(b);
+        }
+        if (s.choices.length > 0) box.append(pick);
       }
 
       const actions = el("div", "actions", "");

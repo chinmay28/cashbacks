@@ -55,7 +55,7 @@ The two secrets are read from the environment or a file only, so they never show
 
 ### Versions
 
-A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build clock: the month it was committed (UTC) and the repository's commit count. [`scripts/version.sh`](scripts/version.sh) assembles it, `cashbacksd version` and `/api/v1/health` report it, and the dashboard shows it at the foot of the page. A build without the stamp reports patch 0. Releases are cut from [`CHANGELOG.md`](CHANGELOG.md): a commit on `main` whose version has a section there is published with the server binaries and the Android APK.
+A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build clock: the month it was committed (UTC) and the repository's commit count. [`scripts/version.sh`](scripts/version.sh) assembles it, `cashbacksd version` and `/api/v1/health` report it, and the dashboard shows it under its name in the header. A build without the stamp reports patch 0. Releases are cut from [`CHANGELOG.md`](CHANGELOG.md): a commit on `main` whose version has a section there is published with the server binaries and the Android APK.
 
 ### First steps
 

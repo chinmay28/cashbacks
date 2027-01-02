@@ -12,8 +12,8 @@
 //     not sure of: no row matched, no row could be read, or the page does
 //     not say which card it is.
 
-import { PageNotRecognisedError, type CardHint } from "../adapter";
-import { isHidden, soleMaskedCard } from "../adapters/engine";
+import { CardUnknownError, PageNotRecognisedError, type CardHint } from "../adapter";
+import { cardChoices, isHidden, soleMaskedCard } from "../adapters/engine";
 import { identify, type CardIdentity } from "../parse/last4";
 import type { IssuerId, ReadTxn, Reading } from "../wire";
 
@@ -33,6 +33,11 @@ export interface ActivitySpec {
   /** True when the page's title names the card ("Sapphire Reserve
    *  (...0806) - chase.com"). It is tried before anything else. */
   cardInTitle?: boolean;
+  /** True when the page never says which account it shows and the site
+   *  keeps one address for all of them (U.S. Bank's dashboard). The owner
+   *  then picks the card at every reading; a remembered card is not used,
+   *  since it would file another account's transactions under it. */
+  askCard?: boolean;
   /** True when the page is one card's and names it somewhere the selectors
    *  may miss: the only masked four digits on it are then the card. */
   cardAnywhere?: boolean;
@@ -215,7 +220,9 @@ export function readActivity(spec: ActivitySpec, doc: Document, env: ActivityEnv
   const fromPage = activityCard(spec, doc);
   const given = hint && /^\d{4}$/.test(hint.last4) ? hint : undefined;
   const last4 = fromPage?.last4 ?? given?.last4;
-  if (!last4) throw new PageNotRecognisedError("the page does not show which card these transactions belong to");
+  if (!last4) {
+    throw new CardUnknownError("the page does not show which card these transactions belong to", cardChoices(doc, spec.selectors.row));
+  }
   const label = fromPage?.label || given?.label || "";
 
   return {

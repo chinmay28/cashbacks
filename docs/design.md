@@ -286,7 +286,7 @@ The later phases added routes on the same rules. A list is always a JSON array, 
 | Dated items | `GET POST /dated`, `PUT DELETE /dated/{id}/done`, `DELETE /dated/{id}` |
 | Advice | `GET /advice`, `GET /plan`, `POST /purchases`, `DELETE /purchases/{id}`, `GET POST /places`, `DELETE /places/{id}`, `GET /places/{id}/advice` (what the phone app asks on reaching a saved place; it pushes nothing), `POST /location` |
 | Reference data | `GET POST /earn-rates`, `DELETE /earn-rates/{id}`, `PUT /earn-rates/{id}/state`, `GET /earn-states`, `GET PUT /point-values`, `DELETE /point-values/{program}`, `GET POST /deals`, `DELETE /deals/{id}`, `GET POST /layer-rules`, `DELETE /layer-rules/{id}`, `GET POST /catalog` |
-| Proof | `POST /transactions/import`, `POST /transactions/readings`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value`, `GET /years` |
+| Proof | `POST /transactions/import`, `POST /transactions/readings`, `GET /transactions`, `GET /transactions/export`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value`, `GET /years` |
 | Settings | `GET PUT /settings` |
 
 ## Extension
@@ -474,6 +474,20 @@ The extension can read a card's posted transactions from the issuer's activity p
 - **Posted only.** A pending row can change or vanish, so the extension leaves it out, and a row whose date has no year with it.
 - **Recognised by day and amount, not by text.** A page is read again and again, it overlaps a CSV export of the same card, and the two may word a description differently. For each day and amount the server counts what the card already holds, from any source, and stores only the reading's rows beyond that count. Reading a page twice adds nothing; two equal purchases on one day stay two.
 - **A page shows a few months.** Older statements still come from a CSV export.
+- **A page that names no card asks.** U.S. Bank's account dashboard has one address for every account and says nowhere which is in view. The panel lists the cards the page mentions (an account named checking, savings or the like is never offered) and the owner presses one, at every reading; nothing is remembered, since a remembered card would file another account's transactions under it.
+
+### Transactions taken by another program
+
+`GET /transactions/export?from=&to=` returns the transactions that posted from the first day to the last, both included, oldest first: at most 5,000, and a range that holds more is refused whole. Each item carries `date`, `description`, `amount` (dollars, a purchase negative) and `account` ("Chase 0806"), which is an item of CountRoster's `POST /api/transactions/import` as it stands, plus this server's `id`, the issuer and the card's last four.
+
+- **Pull, on demand, for named days.** This server sends nothing to another program, keeps no address for one and no record of what was taken. The other program asks when its owner tells it to.
+- **Asking twice is safe on CountRoster's side** when a whole range is sent in one import: its duplicate key counts equal rows within a batch, and the export returns the same rows in the same order every time.
+
+### Without the server
+
+The page keeps the last answer to every read in the browser's `localStorage`. When a read fails because the server could not be reached (the request failed or timed out after ten seconds, or a gateway answered 502, 503 or 504), the page answers from what it kept, shows a bar that says so and from when, and stops asking the network. It looks for the server (`GET /health`) after five minutes, then after twice as long each time up to an hour, and at once when **Try now** is pressed; when the server answers, the bar goes and the page is read again. Changes are refused meanwhile. A page never opened before has nothing saved and says so. What is kept is dropped when the server refuses the token.
+
+In the Android app the page itself comes from the web view's cache when the server does not answer (`LOAD_CACHE_ELSE_NETWORK`, once per failed load); the API's answers are sent `no-store` and are never in that cache. In a browser the service worker keeps the shell, on https and localhost.
 - A reading is stored with the source `feed`: it is a feed the owner's browser carries.
 - If a page shows the day of the purchase where the file has the day it posted, a transaction read from both is stored twice. Where that is seen, the page's reader takes the posted date.
 
@@ -567,7 +581,7 @@ Capture comes before adding on purpose. Reading is harmless when it breaks; addi
 | Phone app | The dashboard in a web view that stays on one origin, with the token handed to the page by the app. Two modes: the engine on the phone, or a server | One client to maintain. The bridge is only ever offered to the dashboard's own page |
 | The engine on the phone | The server, built as a static `linux/arm64` binary and started as a child process from the app's native library directory. The launch's secret is the API token. arm64 only | The build stays `go build`, with no NDK; the contract is small and tested on a laptop; the engine cannot outlive the app. x86_64 would need the SQLite runtime's legacy system calls patched, which is not done |
 | What the engine leaves out | Pushes through ntfy, the SimpleFIN feed and the nightly copy | A static Go binary on Android has no DNS resolver set up, and the extension cannot reach a phone. A server does all three |
-| Installable dashboard | A manifest, raster icons and a service worker that fetches the shell from the server first and keeps it for offline. It never handles `/api/` | Installable without a build step, and a reply with the owner's data is never cached |
+| Installable dashboard | A manifest, raster icons and a service worker that fetches the shell from the server first and keeps it for offline. It never handles `/api/`; the page keeps the last answer to each read itself, to show when the server cannot be reached | Installable without a build step, and a reply with the owner's data is never cached |
 | Versions | `vYEAR.MONTH.PATCH`: the commit's month in UTC and the commit count, stamped at link time. A release is a commit whose version `CHANGELOG.md` names | The same commit always builds the same version, and nothing needs bumping |
 | Install | `scripts/quickstart.sh`: build or download, back up, swap, health-check, roll back. It makes the API token on a first install | One command on a Raspberry Pi, safe to run again |
 | Transaction feed | A SimpleFIN bridge, read-only, with CSV import always available. The access address comes from the server's environment and is never stored in the database | It is a feed that cannot move money, and it needs no bank password here |

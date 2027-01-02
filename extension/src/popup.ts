@@ -176,6 +176,15 @@ async function offerOutline(): Promise<void> {
   if (!tools || !note || !onIssuer || tab?.id === undefined) return;
   const tabId = tab.id;
   tools.hidden = false;
+  // What the tab's content script makes of the page, so that "nothing
+  // happens" can be told apart: no reader, or a page that needs a reload.
+  const build = `Extension ${chrome.runtime.getManifest().version}.`;
+  try {
+    const status = (await chrome.tabs.sendMessage(tabId, { type: "status" } satisfies TabRequest)) as TabReply | undefined;
+    note.textContent = `${status?.ok ? status.text : "This page did not answer."} ${build}`;
+  } catch {
+    note.textContent = `This page has not loaded the extension: reload the page. ${build}`;
+  }
   document.getElementById("outline")?.addEventListener("click", async () => {
     try {
       const reply = (await chrome.tabs.sendMessage(tabId, { type: "outline" } satisfies TabRequest)) as TabReply | undefined;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PageNotRecognisedError } from "../src/adapter";
+import { CardUnknownError, PageNotRecognisedError } from "../src/adapter";
 import { spec as amex } from "../src/adapters/amex";
 import { spec as bananarepublic } from "../src/adapters/bananarepublic";
 import { spec as bilt } from "../src/adapters/bilt";
@@ -356,7 +356,10 @@ describe("chase read", () => {
 describe("usbank read", () => {
   it("reads the deals with no end date, for the card set in the options and no other", async () => {
     const doc = loadFixture("usbank", URLS.usbank);
-    await expect(readWithSpec(usbank, doc, testEnv())).rejects.toBeInstanceOf(PageNotRecognisedError);
+    // The page names no card: the refusal carries the cards it mentions.
+    const refused = await readWithSpec(usbank, doc, testEnv()).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(CardUnknownError);
+    expect((refused as CardUnknownError).choices.every((c) => /^\d{4}$/.test(c.last4))).toBe(true);
     const c = await readWithSpec(usbank, doc, testEnv(), { cardHint: { last4: "4287", label: "Cash+" } });
     expect(c).toMatchObject({ issuer: "usbank", card_last4: "4287", card_label: "Cash+", complete: true });
     expect(c.offers.map((o) => [o.merchant_name, o.title, o.category, o.reward, o.expires, o.state])).toEqual([

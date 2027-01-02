@@ -1,6 +1,9 @@
 // The cashbacks dashboard. Plain modules, no build step, no third-party
-// code. It talks only to the server that served it, and keeps one thing in
-// the browser: the API token, in localStorage.
+// code. It talks only to the server that served it, and keeps two things
+// in the browser's localStorage: the API token, and the last answer to each
+// read, to show when the server cannot be reached.
+
+import { createSaved, createWatch, unreachable } from "./offline.js";
 
 const TOKEN_KEY = "cashbacks.token";
 // Inside the Android app the token comes from the app, which holds it (or
@@ -73,14 +76,85 @@ class ApiError extends Error {
   }
 }
 
+// ---------- without the server ----------
+//
+// Every read is kept. When the server cannot be reached, reads are answered
+// from what was kept and the page says so; nothing is asked of the network
+// until the server is looked for again: five minutes later, then after
+// twice as long each time, up to an hour (offline.js). Changes are refused
+// meanwhile, since there is nowhere to make them.
+
+const saved = createSaved(localStorage);
+let offline = false;
+const READ_TIMEOUT_MS = 10000;
+
+const watch = createWatch(
+  () => fetch("/api/v1/health", { signal: AbortSignal.timeout(READ_TIMEOUT_MS), cache: "no-store" }).then((r) => r.ok),
+  () => {
+    offline = false;
+    native?.serverBack?.();
+    showOffline();
+    render();
+  },
+);
+
+function wentOffline() {
+  if (!offline) {
+    offline = true;
+    watch.start();
+  }
+  showOffline();
+}
+
+function showOffline() {
+  const bar = document.getElementById("offline");
+  bar.hidden = !offline;
+  if (!offline) return;
+  document.documentElement.style.setProperty("--topbar-height", document.querySelector(".topbar").offsetHeight + "px");
+  const at = saved.oldest();
+  bar.replaceChildren(
+    h("span", { class: "grow" }, "The server cannot be reached. This is saved data" +
+      (at ? ` from ${new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "") +
+      "; it updates when the server is back."),
+    button("Try now", async () => {
+      if (!(await watch.now())) toast("Still no answer from the server.", true);
+    }, "btn--quiet"));
+}
+
 async function api(method, path, body, contentType) {
+  const reading = method === "GET";
+  if (offline) {
+    if (!reading) throw new ApiError(0, "offline", "The server cannot be reached, so nothing can be changed right now.");
+    const kept = saved.get(path);
+    if (kept) return kept.data;
+    throw new ApiError(0, "offline", "The server cannot be reached, and this page was not saved on this device.");
+  }
+  try {
+    const data = await request(method, path, body, contentType);
+    if (reading) saved.put(path, data);
+    return data;
+  } catch (err) {
+    if (!reading || !unreachable(err)) {
+      if (unreachable(err) && !(err instanceof ApiError)) throw new ApiError(0, "offline", "The server did not answer. Nothing was changed.");
+      throw err;
+    }
+    const kept = saved.get(path);
+    if (!kept) throw err instanceof ApiError ? err : new ApiError(0, "offline", "The server cannot be reached.");
+    wentOffline();
+    return kept.data;
+  }
+}
+
+async function request(method, path, body, contentType) {
   const headers = { Authorization: "Bearer " + token() };
   let payload;
   if (body !== undefined) {
     headers["Content-Type"] = contentType || "application/json";
     payload = contentType ? body : JSON.stringify(body);
   }
-  const resp = await fetch("/api/v1" + path, { method, headers, body: payload });
+  // A read that gets no answer in ten seconds is given up on; a change is
+  // left to finish, since a large file can take longer.
+  const resp = await fetch("/api/v1" + path, { method, headers, body: payload, ...(method === "GET" ? { signal: AbortSignal.timeout(READ_TIMEOUT_MS) } : {}) });
   if (resp.status === 204) return null;
   let data = null;
   try {
@@ -230,6 +304,7 @@ async function queueView() {
         h("div", { class: "grow stack" },
           h("div", { class: "title" }, it.title),
           h("div", { class: "muted" }, it.action),
+          it.note && h("div", { class: "muted" }, it.note),
           h("div", {}, h("span", { class: "chip" }, kindChip[it.kind] || words(it.kind)), " ",
             it.kind !== "capture_stale" && h("span", { class: "chip " + (urgent ? "chip--danger" : it.days_left <= 7 && it.days_left >= 0 ? "chip--warn" : "") }, daysLeft(it.days_left)), " ",
             it.card && h("span", { class: "muted" }, cardName(cardOf[it.card])),
@@ -362,6 +437,10 @@ async function creditsView() {
       h("div", {}, h("span", { class: "chip " + stateChip[c.state] }, words(c.state)), " ",
         c.rule.enrollment && !c.enrolled && h("span", { class: "chip chip--danger" }, "not enrolled"), " ",
         h("span", { class: "muted" }, `${words(c.rule.cycle)} · ${fmtDate(c.window.start)} to ${fmtDate(c.window.end)} · act by ${fmtDate(c.window.safe_by)}`)),
+      // The latest use, when it is not one of this window's listed below.
+      !(c.uses || []).length && h("div", { class: "muted" }, c.last_use
+        ? `Last used ${fmtDate(c.last_use.used_on)} · ${money(c.last_use.amount_cents)}${c.last_use.note ? " · " + c.last_use.note : ""}`
+        : "No use on record"),
       (c.uses || []).map((u) => h("div", { class: "row muted" }, h("span", { class: "grow" }, `${fmtDate(u.used_on)} · ${money(u.amount_cents)}${u.note ? " · " + u.note : ""}`),
         button("Undo", () => act(() => api("DELETE", `/credits/uses/${u.id}`), "Use removed"), "btn--quiet"))),
       h("div", { class: "actions" },
@@ -920,6 +999,7 @@ async function render() {
     } catch (err) {
       if (err.status === 401 && !native) {
         localStorage.removeItem(TOKEN_KEY);
+        saved.clear(); // what was kept belongs to the token that read it
         refused = true;
         return render();
       }
@@ -938,10 +1018,14 @@ document.getElementById("dev").addEventListener("click", () => { flash.hidden = 
 flash.addEventListener("click", () => { flash.hidden = true; });
 flash.addEventListener("animationend", (e) => { if (e.target === flash) flash.hidden = true; });
 
-// The version, which the server reports without a token.
+// The running version, under the name in the header. The server reports it
+// without a token.
 fetch("/api/v1/health").then((r) => r.json()).then((health) => {
-  document.getElementById("foot").textContent = `Cashbacks ${health.version || ""}`.trim();
-}).catch(() => {});
+  document.getElementById("version").textContent = health.version || "";
+  localStorage.setItem("cashbacks.version", health.version || "");
+}).catch(() => {
+  document.getElementById("version").textContent = localStorage.getItem("cashbacks.version") || "";
+});
 
 // Installable, and the shell opens offline. Browsers offer service workers
 // on https and localhost only; the Android app needs none.

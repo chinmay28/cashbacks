@@ -14,13 +14,17 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#/queue"><img src="icon.svg" alt="" width="24" height="24">Cashbacks</a>
+  <a class="brand" href="#/queue"><img src="icon.svg" alt="" width="24" height="24">
+    <!-- A two-line lockup: the name over the running version. -->
+    <span class="brand__text">Cashbacks<span class="brand__version" id="version"></span></span></a>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   <!-- Developer credit: quiet until hovered; a tap shows the badge full screen. -->
   <button type="button" class="dev" id="dev" title="Built by CM Hegday · 0x434d" aria-label="Show the developer badge">
     <img class="dev__logo" src="dev-badge.png" alt="" width="36" height="36">
   </button>
 </header>
+<!-- Shown while the server cannot be reached and the page is saved data. -->
+<div class="offline" id="offline" role="status" hidden></div>
 <main id="main" class="page" tabindex="-1"></main>
 <footer class="foot" id="foot"></footer>
 <!-- Outside the header: its backdrop filter would trap a fixed overlay. -->
