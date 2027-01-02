@@ -18,6 +18,18 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.21
+
+- **Android: no empty band above the header or below the tabs.** The app
+  and the page inside it each left room for the status bar and the
+  navigation bar. The app now leaves it once.
+- **The browser extension is attached, built** (`cashbacks-extension.zip`,
+  with its `.sha256`). Unzip it, open `chrome://extensions`, switch on
+  Developer mode and **Load unpacked** the folder; no Node is needed. The
+  quickstart ends by saying so.
+- The server binaries are the same as v2027.1.20's apart from the version
+  and the dashboard's styles.
+
 ## v2027.1.20
 
 - **The card's year, read from your statements.** Import a statement (CSV or

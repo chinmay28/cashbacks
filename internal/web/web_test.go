@@ -112,3 +112,28 @@ func TestTheWorkersShellListExists(t *testing.T) {
 		}
 	}
 }
+
+// The room for the system bars is left once. The page leaves it in a
+// browser; inside the Android app the app does, and the page must leave
+// none, or there is an empty band above the header and below the tabs. So
+// the styles read the safe area through two variables only, the app's page
+// zeroes them, and the script marks the page as the app's.
+func TestSafeAreaIsLeftOnce(t *testing.T) {
+	css := get(t, "/app.css").Body.String()
+	for _, line := range strings.Split(css, "\n") {
+		if strings.Contains(line, "env(safe-area-inset") && !strings.HasPrefix(line, ":root {") {
+			t.Errorf("the safe area is read outside the variables: %s", strings.TrimSpace(line))
+		}
+	}
+	for _, want := range []string{
+		":root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }",
+		":root.native { --safe-top: 0px; --safe-bottom: 0px; }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("app.css lacks %q", want)
+		}
+	}
+	if js := get(t, "/app.js").Body.String(); !strings.Contains(js, `if (native) document.documentElement.classList.add("native");`) {
+		t.Error("app.js does not mark the page as the app's")
+	}
+}

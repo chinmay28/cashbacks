@@ -19,9 +19,17 @@ h2 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
 p { margin: .4rem 0; }
 [hidden] { display: none !important; }
 
+/* The room the system bars take, which exactly one side may leave. In a
+   browser the page leaves it, since the page is drawn under the bars. Inside
+   the Android app the app has already moved the page clear of the bars, so
+   the page leaves none: leaving it twice is an empty band at the top and the
+   bottom. Nothing else in this file reads the safe area directly. */
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+:root.native { --safe-top: 0px; --safe-bottom: 0px; }
+
 .topbar {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem;
-  padding: .6rem 1rem; padding-top: calc(.6rem + env(safe-area-inset-top));
+  padding: .6rem 1rem; padding-top: calc(.6rem + var(--safe-top));
   background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
@@ -76,12 +84,12 @@ p { margin: .4rem 0; }
   .topbar { backdrop-filter: none; background: var(--bg); }
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; margin: 0; justify-content: space-around;
-    padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+    padding: .35rem .25rem calc(.35rem + var(--safe-bottom));
     background: var(--surface); border-top: 1px solid var(--border);
   }
   .tabs a { flex: 1; text-align: center; padding: .55rem .2rem; font-size: .8rem; }
   .dev { margin-left: auto; }
-  .fab { bottom: calc(4.6rem + env(safe-area-inset-bottom)) !important; }
+  .fab { bottom: calc(4.6rem + var(--safe-bottom)) !important; }
 }
 
 .card {

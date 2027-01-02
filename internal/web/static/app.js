@@ -6,6 +6,9 @@ const TOKEN_KEY = "cashbacks.token";
 // Inside the Android app the token comes from the app, which holds it (or
 // makes one for the server it runs on the phone); nothing is typed here.
 const native = window.CashbacksNative || null;
+// The app keeps the page clear of the system bars itself, so the page must
+// not leave room for them a second time (see --safe-top in app.css).
+if (native) document.documentElement.classList.add("native");
 const token = () => (native ? native.token() : localStorage.getItem(TOKEN_KEY)) || "";
 const main = document.getElementById("main");
 

@@ -59,7 +59,7 @@ A version is `vYEAR.MONTH.PATCH`, taken from the commit and never from the build
 
 ### First steps
 
-1. Install the extension, give it the server address and token, and open a card's offers page. The card and its offers appear in the dashboard.
+1. Install the extension: download `cashbacks-extension.zip` from the [latest release](https://github.com/chinmay28/cashbacks/releases/latest), unzip it, and in `chrome://extensions` switch on Developer mode and **Load unpacked** the folder. Give it the server address and token, and open a card's offers page. The card and its offers appear in the dashboard.
 2. Under **Cards**, set each card's product name, open date and fee.
 3. Under **More → Catalog**, enter that product's credits and earn rates, or import a file shaped like [`examples/catalog.example.json`](examples/catalog.example.json). No catalog ships with the app.
 4. Star the offers you mean to use. The queue, the alerts and the widget follow from there.
