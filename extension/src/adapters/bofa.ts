@@ -1,37 +1,42 @@
 // Bank of America (BankAmeriDeals) adapter.
 //
-// UNVERIFIED: the host, URL pattern and every selector below are best guesses
-// written without sight of the live page. They match the synthetic fixture in
-// fixtures/bofa.html and nothing else is known to work. Tune them with the
-// real page open (see README.md, "Tuning an adapter"), then set
-// `verified: true` and raise `version`.
-
+// PARTLY CHECKED: the deal tile, its merchant and headline were taken from an
+// outline of the live deals site (January 2027). Not checked: what a tile
+// looks like once its deal is added, and adding. `verified` stays false
+// until they are.
+//
+// What the live site showed:
+//   - the deals open in a tab of their own on deals.merchant-rewards.com;
+//   - a tile is a[data-testid^="offerTile-"], a link to the deal's own page.
+//     It has no add control, so nothing can be added from the list;
+//   - tiles carry no end date, so deals are read with none;
+//   - the site names no card. The card is the one set on the options page;
+//   - the list is rows of carousels with "View more" links that lead
+//     elsewhere, so one reading is never known to be whole: every capture is
+//     sent as partial and the server marks no deal gone.
 import { makeAdapter, type IssuerSpec } from "./engine";
 
 export const spec: IssuerSpec = {
   issuer: "bofa",
-  version: 1,
+  version: 2,
   verified: false,
   hosts: ["secure.bankofamerica.com"],
-  // BankAmeriDeals open in a tab of their own, on a site that serves only
-  // the deals (seen January 2027).
   offersHosts: ["deals.merchant-rewards.com"],
   path: /customer-deals|bankamerideals|\/deals(?:[/?#]|$)/i,
   pointsProgram: "",
+  expiry: "optional",
+  partial: true,
   selectors: {
-    offerCard: [".deal-card", "[data-deal-id]", '[class*="deal-tile"]', "li.deal"],
-    merchant: [".deal-merchant", '[class*="merchant"]', "img.deal-logo@alt", "img[alt]@alt"],
-    title: [".deal-offer", '[class*="deal-title"]', '[class*="cashback"]'],
-    terms: [".deal-terms", '[class*="terms"]'],
-    category: [".deal-category"],
-    expiry: [".deal-exp-date", '[class*="exp-date"]', '[class*="expir"]'],
+    offerCard: ['a[data-testid^="offerTile-"]', '[class*="_offerTile_"]'],
+    merchant: ['[class*="_merchantName_"]'],
+    title: ['[class*="_headlineText_"] [aria-hidden="true"]', '[class*="_headlineText_"]'],
+    expiry: ['[class*="_expir"]', '[class*="_daysLeft"]'],
     issuerRef: ["@data-deal-id"],
-    addedMarker: [".deal-added", '[class*="in-wallet"]', '[data-deal-status="added"]'],
-    addButton: ["a.add-deal", "button.add-deal", '[name="add-deal"]', 'button[aria-label^="Add deal" i]'],
-    cardLabel: [".deals-card-name", "#deals-account-name", '[class*="account-name"]'],
-    loadMore: ["#show-more-deals", "button.show-more-deals", 'a[class*="show-more"]'],
+    // Guesses: the live site was outlined with no deal added.
+    addedMarker: ['[class*="_activated"]', '[class*="_addedBadge"]', '[data-testid*="activated" i]'],
+    addButton: [],
+    cardLabel: [],
   },
-  addedText: /^(?:added|deal added|in your deals)$/i,
   lists: { mode: "single" },
 };
 

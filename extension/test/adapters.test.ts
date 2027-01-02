@@ -63,6 +63,25 @@ const tabbed: IssuerSpec = {
     added: ['[data-testid="offers-tab-enrolled"]'],
   },
 };
+const more: IssuerSpec = {
+  ...bofa,
+  expiry: "required",
+  partial: false,
+  selectors: {
+    offerCard: [".deal-card", "[data-deal-id]", '[class*="deal-tile"]', "li.deal"],
+    merchant: [".deal-merchant", '[class*="merchant"]', "img.deal-logo@alt", "img[alt]@alt"],
+    title: [".deal-offer", '[class*="deal-title"]', '[class*="cashback"]'],
+    terms: [".deal-terms", '[class*="terms"]'],
+    category: [".deal-category"],
+    expiry: [".deal-exp-date", '[class*="exp-date"]', '[class*="expir"]'],
+    issuerRef: ["@data-deal-id"],
+    addedMarker: [".deal-added", '[class*="in-wallet"]', '[data-deal-status="added"]'],
+    addButton: ["a.add-deal", "button.add-deal", '[name="add-deal"]', 'button[aria-label^="Add deal" i]'],
+    cardLabel: [".deals-card-name", "#deals-account-name", '[class*="account-name"]'],
+    loadMore: ["#show-more-deals", "button.show-more-deals", 'a[class*="show-more"]'],
+  },
+  addedText: /^(?:added|deal added|in your deals)$/i,
+};
 const list: IssuerSpec = {
   ...usbank,
   expiry: "required",
@@ -229,6 +248,24 @@ describe("amex read", () => {
   });
 });
 
+describe("bofa read", () => {
+  it("reads each deal once, without the words kept for screen readers", async () => {
+    const doc = loadFixture("bofa", "https://deals.merchant-rewards.com/?ff-upside=true");
+    const c = await readWithSpec(bofa, doc, testEnv(), { cardHint: { last4: "2468" } });
+    expect(c).toMatchObject({ issuer: "bofa", adapter: "bofa/2", card_last4: "2468", complete: false });
+    expect(c.offers.map((o) => [o.merchant_name, o.title, o.reward, o.expires, o.state])).toEqual([
+      ["Example Store", "4% Cash back", { kind: "percent_back", rate_bp: 400 }, NO_EXPIRY, "available"],
+      ["Sample Wine & More", "2% Cash back", { kind: "percent_back", rate_bp: 200 }, NO_EXPIRY, "available"],
+    ]);
+  });
+
+  it("adds nothing: a tile has no add control", async () => {
+    const doc = loadFixture("bofa", "https://deals.merchant-rewards.com/");
+    const r = await addWithSpec(bofa, doc, planned({ title: "4% Cash back", merchant_name: "Example Store", expires: NO_EXPIRY }), testEnv());
+    expect(r.outcome).not.toBe("added");
+  });
+});
+
 describe("chase read", () => {
   it("reads the hub's tiles once each, with no end date, for the card in the selector", async () => {
     const c = await readWithSpec(chase, loadFixture("chase", URLS.chase), testEnv());
@@ -269,12 +306,12 @@ describe("usbank read", () => {
   });
 });
 
-describe("bofa read", () => {
+describe("show-more read", () => {
   it("presses 'show more' until the list is whole", async () => {
-    const doc = loadFixture("bofa", URLS.bofa);
-    const more = bofaLoadMore(doc);
-    const c = await readWithSpec(bofa, doc, testEnv());
-    expect(more.clicks).toBe(2);
+    const doc = loadFixture("engine-more", URLS.bofa);
+    const pressed = bofaLoadMore(doc);
+    const c = await readWithSpec(more, doc, testEnv());
+    expect(pressed.clicks).toBe(2);
     expect(c).toMatchObject({ card_last4: "2468", card_label: "Example Cash Rewards Visa", complete: true });
     expect(c.offers.map((o) => [o.issuer_ref, o.merchant_name, o.state, o.expires])).toEqual([
       ["77001", "Example Store", "available", "2027-02-10"],
@@ -288,18 +325,18 @@ describe("bofa read", () => {
   });
 
   it("sends an unparsable reward as fixed_back 0 with the raw title kept", async () => {
-    const doc = loadFixture("bofa", URLS.bofa);
+    const doc = loadFixture("engine-more", URLS.bofa);
     bofaLoadMore(doc);
-    const c = await readWithSpec(bofa, doc, testEnv());
+    const c = await readWithSpec(more, doc, testEnv());
     const odd = c.offers.find((o) => o.issuer_ref === "77003")!;
     expect(odd.reward).toEqual({ kind: "fixed_back", amount_cents: 0 });
     expect(odd.title).toBe("Special savings event");
   });
 
   it("is incomplete when the list never stops growing", async () => {
-    const doc = loadFixture("bofa", URLS.bofa);
+    const doc = loadFixture("engine-more", URLS.bofa);
     // A control that is always there: the engine cannot know it has everything.
-    const c = await readWithSpec(bofa, doc, testEnv({ maxRounds: 6 }));
+    const c = await readWithSpec(more, doc, testEnv({ maxRounds: 6 }));
     expect(c.complete).toBe(false);
     expect(c.offers).toHaveLength(2);
   });
@@ -403,7 +440,7 @@ describe("read presses nothing that changes the account", () => {
   it.each([
     ["amex", amex, URLS.amex, '[data-testid="listViewContainer"] > div', '[data-testid="merchantOfferListAddButton"]'],
     ["chase", chase, URLS.chase, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]'],
-    ["bofa", bofa, URLS.bofa, ".deal-card", ".add-deal"],
+    ["bofa", bofa, URLS.bofa, 'a[data-testid^="offerTile-"]', "button"],
     ["usbank", usbank, URLS.usbank, ".vicinityCard__contentWrapper", '[data-testid="activate-offer"]'],
     ["bilt", bilt, URLS.bilt, '[data-testid="card-offer"]', '[data-testid="card-offer-activate"]'],
     ["paypal", paypal, URLS.paypal, '[data-cy="tertiary_offer_card"]', '[data-cy="base_offer_card__auto_save"]'],
@@ -411,7 +448,7 @@ describe("read presses nothing that changes the account", () => {
   ] as const)("%s", async (name, s, url, cardSel, buttonSel) => {
     const doc = loadFixture(name, url);
 
-    if (name === "bofa") bofaLoadMore(doc);
+
     const adds = wireAdd(doc, cardSel, buttonSel, null);
     await readWithSpec(s, doc, testEnv(), { cardHint: { last4: "7788" } });
     expect(adds.clicks).toEqual([]);
@@ -450,12 +487,12 @@ describe("add", () => {
     expect(adds.clicks).toEqual(["ch-1002"]);
   });
 
-  it("bofa: confirmed by the status text", async () => {
-    const doc = loadFixture("bofa", URLS.bofa);
+  it("show-more: confirmed by the status text", async () => {
+    const doc = loadFixture("engine-more", URLS.bofa);
     const adds = wireAdd(doc, ".deal-card", ".add-deal", (_card, button) => {
       button.textContent = "Added";
     });
-    const r = await addWithSpec(bofa, doc, planned({ issuer_ref: "77001", title: "10% cash back" }), testEnv());
+    const r = await addWithSpec(more, doc, planned({ issuer_ref: "77001", title: "10% cash back" }), testEnv());
     expect(r.outcome).toBe("added");
     expect(adds.clicks).toHaveLength(1);
   });

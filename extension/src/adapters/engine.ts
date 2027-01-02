@@ -109,8 +109,16 @@ export const defaultEnv: EngineEnv = {
 
 // ---------- small DOM helpers ----------
 
+/** An element's text as it is seen: words kept for screen readers only
+ *  (".sr-only") inside it are left out, since they repeat or join what is
+ *  shown ("Tory Burch" + "with"). */
 function textOf(el: Element): string {
-  return (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  let from = el;
+  if (el.querySelector(".sr-only")) {
+    from = el.cloneNode(true) as Element;
+    for (const hidden of Array.from(from.querySelectorAll(".sr-only"))) hidden.remove();
+  }
+  return (from.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 /** True when el or an ancestor is hidden by attribute or inline style. Layout
