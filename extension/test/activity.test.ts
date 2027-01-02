@@ -5,6 +5,7 @@ import { activityMatches, parseAmount, parsePosted, readActivity, type ActivityS
 import { findActivity } from "../src/activity/registry";
 import { findAdapter } from "../src/adapters/registry";
 import { outline, transactionLike } from "../src/outline";
+import { loadFixture } from "./helpers";
 
 const URL_ACTIVITY = "https://secure.chase.com/web/auth/dashboard#/dashboard/summary/747055021/CARD/BAC";
 const URL_OFFERS = "https://secure.chase.com/web/auth/dashboard#/dashboard/merchantOffers/offer-hub?accountId=747055021";
@@ -13,6 +14,8 @@ const env = { now: () => new Date("2027-01-10T20:00:00Z") };
 // An invented page and a spec for it, on which the engine itself is tested.
 const rows: ActivitySpec = {
   ...chase,
+  version: 1,
+  cardInTitle: false,
   cardAnywhere: false,
   selectors: {
     row: ["tr.txn"],
@@ -116,6 +119,31 @@ describe("readActivity", () => {
   });
 });
 
+describe("Chase card activity", () => {
+  const doc = loadFixture("chase-activity", URL_ACTIVITY);
+
+  it("reads the table as the live page lays it out", () => {
+    const got = readActivity(chase, doc, env);
+    expect(got.pending).toBe(0);
+    expect(got.unread).toBe(0);
+    expect(got.reading.card_last4).toBe("0806");
+    expect(got.reading.card_label).toBe("Example Reserve");
+    expect(got.reading.adapter).toBe("chase-activity/2");
+    expect(got.reading.transactions).toEqual([
+      { posted: "2026-12-28", amount_cents: 2114, description: "Example Delivery, EX DELIVERY MOONTEA" },
+      { posted: "2026-12-21", amount_cents: 999, description: "Example Delivery, EXPASS" },
+      { posted: "2026-12-20", amount_cents: -12050, description: "Travel credit, TRAVEL CREDIT $300/YEAR" },
+      { posted: "2026-12-19", amount_cents: -130000, description: "Payment, Payment Thank You - Web" },
+      { posted: "2026-12-19", amount_cents: 450, description: "Example Cafe, EXAMPLE CAFE 123" },
+    ]);
+  });
+
+  it("does not read rows outside the activity table", () => {
+    expect(doc.querySelectorAll("tr")).toHaveLength(6);
+    expect(readActivity(chase, doc, env).reading.transactions).toHaveLength(5);
+  });
+});
+
 describe("which reader a page gets", () => {
   it("an activity page is not an offers page, and the other way round", () => {
     expect(activityMatches(chase, new URL(URL_ACTIVITY))).toBe(true);
@@ -124,6 +152,7 @@ describe("which reader a page gets", () => {
     expect(findAdapter(new URL(URL_OFFERS), document)?.issuer).toBe("chase");
     expect(findActivity(new URL("http://secure.chase.com/web/auth/dashboard#/dashboard/summary/1/CARD/BAC"))).toBeNull();
     expect(findActivity(new URL("https://secure.chase.com/web/auth/dashboard#/dashboard/overview"))).toBeNull();
+    expect(findActivity(new URL("https://secure.chase.com/web/auth/dashboard#/dashboard/summary/1/DDA/CHK"))).toBeNull();
   });
 });
 

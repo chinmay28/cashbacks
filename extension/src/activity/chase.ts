@@ -1,27 +1,40 @@
-// Chase card activity.
+// Chase card activity: the transactions table on a card's summary page.
 //
-// UNVERIFIED: the URL pattern and every selector below are guesses written
-// without sight of the live page. Tune them from an outline of the page
-// (the panel's, or the popup's, "Copy page details"), then set
-// `verified: true` and raise `version`.
+// Written from an outline of the live page (January 2027):
+//   - the page is secure.chase.com/web/auth/dashboard#/dashboard/summary/
+//     <account>/CARD/BAC, and its title is "Sapphire Reserve (...0806) -
+//     chase.com". The heading with the card's name is inside a shadow root
+//     and its print copy is not drawn, so the title is where the card is
+//     read from;
+//   - a transaction is a tr with the id "ACTIVITY-dataTableId-row-N". Its
+//     date is the row header ("Dec 28, 2026"), its description the text
+//     written for screen readers ("DoorDash, DD DOORDASH MOONTEA": the
+//     merchant, then the words the statement carries), and its amount the
+//     right-aligned cell ("$21.14");
+//   - only rows of the ACTIVITY table are read. Where pending charges sit
+//     has not been seen: a row whose date is not a full date is left out
+//     whatever table it is in.
+//
+// UNVERIFIED in use: how a credit or a payment is signed, and whether the
+// date shown is the day of the purchase or the day it posted.
 import type { ActivitySpec } from "./engine";
 
 export const spec: ActivitySpec = {
   issuer: "chase",
-  version: 1,
+  version: 2,
   verified: false,
   hosts: ["secure.chase.com"],
   // The routes live in the URL hash. The offers hub is another adapter's.
-  path: /#\/dashboard\/(?:summary|transactions|accountDetails|overviewAccounts\/overview\/(?:singleCard|multiProduct))/i,
+  path: /#\/dashboard\/summary\/[^/]+\/CARD\b/i,
   purchases: "positive",
+  cardInTitle: true,
   cardAnywhere: true,
   selectors: {
-    row: ['tr[data-testid*="transaction" i]', '[data-testid="activity-row"]', "table#activityTableslideInActivity tbody tr", 'tr[id*="transaction" i]'],
-    date: ['[data-testid*="date" i]', 'td[class*="date" i]', "td:first-child"],
-    description: ['[data-testid*="description" i]', '[data-testid*="merchant" i]', 'td[class*="description" i]'],
-    amount: ['[data-testid*="amount" i]', 'td[class*="amount" i]'],
+    row: ['tr[id^="ACTIVITY-dataTableId-row-"]'],
+    date: ["th.mds-activity-table__row-header", "th"],
+    description: ['[data-testid="rich-text-accessible-text"]', ".merchant__secondary-name"],
+    amount: ["td.mds-activity-table__row-value--right"],
     pending: ['[data-testid*="pending" i]'],
-    extId: ["@data-transaction-id"],
-    cardLabel: ['[data-testid="account-selector-trigger"]', '[class*="accountName" i]', "h1", "h2"],
+    cardLabel: [".nav-bar__print-header"],
   },
 };
