@@ -193,7 +193,10 @@ export function outline(doc: Document, input: OutlineInput): string {
     tree(top, above.length, { left: 12 }, sub);
     out.push(...sub, "");
   }
-  out.push(`== controls that show more offers: ${more.length} ==`);
+  const tabs = body ? Array.from(walk(body)).filter((el) => el.getAttribute("role") === "tab").slice(0, 8) : [];
+  out.push(`== tabs: ${tabs.length} ==`);
+  for (const el of tabs) out.push(line(el) + (ownText(el) ? "" : `  (text: "${scrub(deepText(el))}")`));
+  out.push("", `== controls that show more offers: ${more.length} ==`);
   for (const el of more) out.push(line(el) + (ownText(el) ? "" : `  (text: "${scrub(deepText(el))}")`));
   return out.join("\n") + "\n";
 }

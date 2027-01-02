@@ -40,6 +40,29 @@ const tiles: IssuerSpec = {
     cardLabel: ['[data-testid="offers-account-selector"]'],
   },
 };
+const tabbed: IssuerSpec = {
+  ...amex,
+  version: 1,
+  partial: false,
+  selectors: {
+    offerCard: ['[data-testid="offer-card"]', "[data-offer-id]", '[class*="offer-card"]', '[class*="offerCard"]'],
+    merchant: ['[data-testid="offer-merchant"]', ".offer-merchant", '[class*="merchant"]', "img[alt]@alt"],
+    title: ['[data-testid="offer-title"]', ".offer-title", '[class*="offer-info"]', "h3", "p"],
+    terms: ['[data-testid="offer-terms"]', ".offer-terms"],
+    category: ['[data-testid="offer-category"]', ".offer-category"],
+    expiry: ['[data-testid="offer-expiry"]', ".offer-expiry", '[class*="expir"]'],
+    issuerRef: ["@data-offer-id", "@data-locator-id"],
+    addedMarker: ['[data-testid="offer-added"]', '[data-enrolled="true"]', '[class*="enrolled"]'],
+    addButton: ['button[data-testid="offer-add-button"]', 'button[aria-label^="Add to Card" i]', 'button[title^="Add to Card" i]'],
+    cardLabel: ['[data-testid="card-switcher"]', '[class*="account-switcher"]', '[class*="card-name"]'],
+    loadMore: ['button[data-testid="offers-load-more"]', 'button[class*="load-more"]'],
+  },
+  lists: {
+    mode: "tabs",
+    available: ['[data-testid="offers-tab-eligible"]'],
+    added: ['[data-testid="offers-tab-enrolled"]'],
+  },
+};
 const list: IssuerSpec = {
   ...usbank,
   expiry: "required",
@@ -105,11 +128,11 @@ describe("registry", () => {
   });
 });
 
-describe("amex read", () => {
+describe("tabbed read", () => {
   it("reads both tabs and returns to the available tab", async () => {
-    const doc = loadFixture("amex", URLS.amex);
+    const doc = loadFixture("engine-tabs", URLS.amex);
     wireTabs(doc, AMEX_TABS);
-    const c = await readWithSpec(amex, doc, testEnv());
+    const c = await readWithSpec(tabbed, doc, testEnv());
     expect(c).toMatchObject({
       issuer: "amex",
       card_last4: "1007",
@@ -157,19 +180,19 @@ describe("amex read", () => {
   });
 
   it("is not recognised without its tabs, rather than guessing which list it sees", async () => {
-    const doc = loadFixture("amex", URLS.amex);
+    const doc = loadFixture("engine-tabs", URLS.amex);
     doc.querySelector('[data-testid="offers-tab-enrolled"]')!.remove();
-    await expect(readWithSpec(amex, doc, testEnv())).rejects.toBeInstanceOf(PageNotRecognisedError);
+    await expect(readWithSpec(tabbed, doc, testEnv())).rejects.toBeInstanceOf(PageNotRecognisedError);
   });
 
   it("never calls an offer added when a slow tab switch shows it in both lists", async () => {
-    const doc = loadFixture("amex", URLS.amex);
+    const doc = loadFixture("engine-tabs", URLS.amex);
     // The "added" tab re-renders the available offers as new elements.
     doc.querySelector('[data-testid="offers-tab-enrolled"]')!.addEventListener("click", () => {
       const panel = doc.querySelector("#panel-eligible")!;
       panel.innerHTML = panel.innerHTML;
     });
-    const c = await readWithSpec(amex, doc, testEnv());
+    const c = await readWithSpec(tabbed, doc, testEnv());
     expect(c.offers.every((o) => o.state === "available")).toBe(true);
     expect(c.complete).toBe(false);
   });
@@ -184,6 +207,25 @@ describe("tiles read", () => {
       ["ch-1002", "Sample Grocer", { kind: "fixed_back", amount_cents: 1000, min_spend_cents: 5000 }, "2027-01-15", "available"],
       ["ch-1003", "Placeholder Pizza", { kind: "percent_back", rate_bp: 1000 }, "2027-02-09", "added"],
     ]);
+  });
+});
+
+describe("amex read", () => {
+  it("reads the rows, the card from the switcher, and sends the capture as partial", async () => {
+    const c = await readWithSpec(amex, loadFixture("amex", URLS.amex), testEnv());
+    expect(c).toMatchObject({ issuer: "amex", adapter: "amex/2", card_last4: "1007", card_label: "Example Cash Card®", complete: false });
+    expect(c.offers.map((o) => [o.merchant_name, o.title, o.reward, o.expires, o.state])).toEqual([
+      ["Example Hotels", "Earn 10% back on purchases, up to a total of $125", { kind: "percent_back", rate_bp: 1000, max_reward_cents: 12500 }, "2027-01-18", "available"],
+      ["Sample Deals", "Spend $50 or more, earn $10 back", { kind: "fixed_back", amount_cents: 1000, min_spend_cents: 5000 }, "2027-01-15", "added"],
+    ]);
+  });
+
+  it("adds with the row's own button", async () => {
+    const doc = loadFixture("amex", URLS.amex);
+    const adds = wireAdd(doc, '[data-testid="listViewContainer"] > div', '[data-testid="merchantOfferListAddButton"]', (_c, b) => b.remove());
+    const r = await addWithSpec(amex, doc, planned({ title: "Earn 10% back on purchases, up to a total of $125", merchant_name: "Example Hotels", expires: "2027-01-18" }), testEnv());
+    expect(r.outcome).toBe("added");
+    expect(adds.clicks).toHaveLength(1);
   });
 });
 
@@ -358,7 +400,7 @@ describe("a page that matches by URL but not by content", () => {
 
 describe("read presses nothing that changes the account", () => {
   it.each([
-    ["amex", amex, URLS.amex, '[data-testid="offer-card"]', '[data-testid="offer-add-button"]'],
+    ["amex", amex, URLS.amex, '[data-testid="listViewContainer"] > div', '[data-testid="merchantOfferListAddButton"]'],
     ["chase", chase, URLS.chase, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]'],
     ["bofa", bofa, URLS.bofa, ".deal-card", ".add-deal"],
     ["usbank", usbank, URLS.usbank, ".vicinityCard__contentWrapper", '[data-testid="activate-offer"]'],
@@ -367,7 +409,7 @@ describe("read presses nothing that changes the account", () => {
     ["bananarepublic", bananarepublic, URLS.bananarepublic, ".merchant-offer", ".merchant-offer__activate"],
   ] as const)("%s", async (name, s, url, cardSel, buttonSel) => {
     const doc = loadFixture(name, url);
-    if (name === "amex") wireTabs(doc, AMEX_TABS);
+
     if (name === "bofa") bofaLoadMore(doc);
     const adds = wireAdd(doc, cardSel, buttonSel, null);
     await readWithSpec(s, doc, testEnv(), { cardHint: { last4: "7788" } });
@@ -376,8 +418,8 @@ describe("read presses nothing that changes the account", () => {
 });
 
 describe("add", () => {
-  it("amex: one click, and the offer is confirmed on the added tab", async () => {
-    const doc = loadFixture("amex", URLS.amex);
+  it("tabbed: one click, and the offer is confirmed on the added tab", async () => {
+    const doc = loadFixture("engine-tabs", URLS.amex);
     wireTabs(doc, AMEX_TABS);
     const adds = wireAdd(doc, '[data-testid="offer-card"]', '[data-testid="offer-add-button"]', (card, button) => {
       button.remove();
@@ -386,7 +428,7 @@ describe("add", () => {
       card.append(badge);
       doc.querySelector("#panel-enrolled")!.append(card); // it moves to the other list
     });
-    const r = await addWithSpec(amex, doc, planned({ issuer_ref: "D4E5F6", title: "Earn 10% back, up to $20" }), testEnv());
+    const r = await addWithSpec(tabbed, doc, planned({ issuer_ref: "D4E5F6", title: "Earn 10% back, up to $20" }), testEnv());
     expect(r).toMatchObject({ attempt: "att-1", outcome: "added" });
     expect(r.error).toBeUndefined();
     expect(new Date(r.at).toISOString()).toBe(r.at);

@@ -20,10 +20,12 @@ renames the heading is one more).
 
 ## v2027.1.22
 
-- **The extension reads Chase's and U.S. Bank's offers pages.** Both
-  adapters now follow the live pages. Their tiles show no end date, so
-  those offers are kept as "no end date shown": they have no deadline and
-  leave when the page stops listing them.
+- **The extension reads the Amex, Chase and U.S. Bank offers pages.** The
+  three adapters now follow the live pages. Chase's and U.S. Bank's tiles
+  show no end date, so those offers are kept as "no end date shown": they
+  have no deadline and leave when the page stops listing them. Amex
+  captures are partial for now: offers are added and updated, none is
+  marked gone.
 - **U.S. Bank needs the card's last four digits** on the extension's
   options page: its deals are not one card's, and the page lists every
   account.
@@ -32,7 +34,8 @@ renames the heading is one more).
   cookie or storage, masks any run of five or more digits, and sends
   nothing.
 - Not yet: adding an offer on Chase or U.S. Bank, and recognising one that
-  is already added there. Both are guesses until seen on the live page.
+  is already added at any of the three. These are guesses until seen on
+  the live page.
 
 ## v2027.1.21
 
