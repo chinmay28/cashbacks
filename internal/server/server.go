@@ -15,6 +15,7 @@ import (
 	"github.com/chinmay28/cashbacks/internal/advise"
 	"github.com/chinmay28/cashbacks/internal/api"
 	"github.com/chinmay28/cashbacks/internal/card"
+	"github.com/chinmay28/cashbacks/internal/catalog"
 	"github.com/chinmay28/cashbacks/internal/clock"
 	"github.com/chinmay28/cashbacks/internal/credit"
 	"github.com/chinmay28/cashbacks/internal/date"
@@ -23,6 +24,7 @@ import (
 	"github.com/chinmay28/cashbacks/internal/migrate"
 	"github.com/chinmay28/cashbacks/internal/notify"
 	"github.com/chinmay28/cashbacks/internal/offer"
+	"github.com/chinmay28/cashbacks/internal/product"
 	"github.com/chinmay28/cashbacks/internal/queue"
 	"github.com/chinmay28/cashbacks/internal/reconcile"
 	"github.com/chinmay28/cashbacks/internal/settings"
@@ -46,7 +48,10 @@ type Options struct {
 	Feed reconcile.Feed
 	// Backup, when set, writes the nightly copy of the database.
 	Backup func() error
-	Logger *slog.Logger
+	// EmptyCatalog leaves the standard products out of the catalog, which
+	// then holds only what the owner writes. Tests of the catalog set it.
+	EmptyCatalog bool
+	Logger       *slog.Logger
 }
 
 // App is the running program.
@@ -89,6 +94,21 @@ func New(db sqlite.Storage, c clock.Clock, opts Options) (*App, error) {
 		return nil, err
 	} else if n > 0 {
 		opts.Logger.Info("applied migrations", "count", n)
+	}
+
+	// The standard products: their credits and earn rates are offered to
+	// the catalog once, and each card is matched to its product by name.
+	if opts.EmptyCatalog {
+		// nothing to offer
+	} else if n, err := catalog.SeedStandard(db, c, product.Standard()); err != nil {
+		return nil, err
+	} else if n.CreditRules+n.EarnRates > 0 {
+		opts.Logger.Info("added standard products to the catalog", "credit_rules", n.CreditRules, "earn_rates", n.EarnRates)
+	}
+	if n, err := card.NewStore(db, c.Now).MatchAll(); err != nil {
+		return nil, err
+	} else if n > 0 {
+		opts.Logger.Info("matched cards to standard products", "count", n)
 	}
 
 	offers := offer.NewStore(db, c)

@@ -83,7 +83,7 @@ func TestShippedMigrationsApply(t *testing.T) {
 		t.Errorf("version %d after %d migrations", v, len(ms))
 	}
 	rows, _ := db.Query(`SELECT id FROM issuers`)
-	if len(rows) != 7 {
-		t.Errorf("%d issuers seeded, want 7", len(rows))
+	if len(rows) != 10 {
+		t.Errorf("%d issuers seeded, want 10", len(rows))
 	}
 }

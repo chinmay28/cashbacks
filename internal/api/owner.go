@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/chinmay28/cashbacks/internal/product"
 	"net/http"
 
 	"github.com/chinmay28/cashbacks/internal/card"
@@ -162,6 +163,12 @@ func (a *api) ownerRoutes() {
 		return s, settings.Save(a.DB, s)
 	})
 
+	// The standard products, for the card form: a product is picked from
+	// them and from whatever else the catalog names.
+	a.handle("GET /products", func(*http.Request) (any, error) {
+		std := product.Standard()
+		return map[string]any{"as_of": std.AsOf, "products": std.Products}, nil
+	})
 	a.handle("GET /catalog", func(*http.Request) (any, error) { return catalog.Export(a.DB, a.Clock) })
 	a.handle("POST /catalog", func(r *http.Request) (any, error) {
 		f, err := decode[catalog.File](r)

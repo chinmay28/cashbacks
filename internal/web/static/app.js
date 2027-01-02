@@ -526,18 +526,29 @@ function yearNode(y) {
 }
 
 async function cardsView() {
-  const [cards, issuers, value, years, rules, rates] = await Promise.all(
-    [get("/cards"), get("/issuers"), get("/value"), get("/years"), get("/credit-rules"), get("/earn-rates")]);
-  // The products the catalog knows. A card's product has to be one of them
-  // for its credits and earn rates to apply, so it is picked, not typed.
-  const products = [...new Set([...rules, ...rates].map((r) => r.product).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const [cards, issuers, value, years, rules, rates, standard] = await Promise.all(
+    [get("/cards"), get("/issuers"), get("/value"), get("/years"), get("/credit-rules"), get("/earn-rates"), get("/products")]);
+  // A card's product is picked, not typed: from the standard products that
+  // ship with the server, and from whatever else the catalog names. The
+  // server picks it from the card's name where it can; this is where the
+  // owner disagrees.
+  const standardOf = Object.fromEntries(standard.products.map((p) => [p.name, p]));
+  const products = [...new Set([...standard.products.map((p) => p.name), ...[...rules, ...rates].map((r) => r.product)].filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
   const productField = (c) => {
-    if (products.length === 0) {
-      return { name: "product", label: "Product", value: c.product, hint: "The catalog has no product yet. Add its credits or earn rates under More → Catalog, then pick it here" };
-    }
-    const options = [["", "Not set"], ...products.map((p) => [p, p])];
+    // The card's own bank first; every other product after it.
+    const mine = products.filter((p) => c.issuer && standardOf[p]?.issuer === c.issuer);
+    const rest = products.filter((p) => !mine.includes(p));
+    const options = [["", "Not set"], ...[...mine, ...rest].map((p) => [p, p])];
     if (c.product && !products.includes(c.product)) options.push([c.product, `${c.product} (not in the catalog)`]);
-    return { name: "product", label: "Product", type: "select", value: c.product || "", options, hint: "From the catalog (More → Catalog)" };
+    return { name: "product", label: "Product", type: "select", value: c.product || "", options,
+      hint: c.product_by === "match"
+        ? "Picked from the card's name. Change it if it is wrong; your choice is kept"
+        : "Brings the product's credits, earn rates and, where none is set, its annual fee" };
+  };
+  const feeText = (c) => {
+    if (c.annual_fee_cents) return money(c.annual_fee_cents) + " fee";
+    return standardOf[c.product] && standardOf[c.product].annual_fee_cents === 0 ? "No annual fee" : "Fee not set";
   };
   const issuerOf = byId(issuers);
   const valueOf = Object.fromEntries(value.map((v) => [v.card.id, v.years]));
@@ -550,7 +561,7 @@ async function cardsView() {
     { name: "opened_on", label: "Opened on", type: "date", value: c.opened_on,
       hint: "Without it, the member year is counted from the first annual fee on a statement" },
     { name: "annual_fee_cents", label: "Annual fee", type: "money", value: c.annual_fee_cents,
-      hint: "The offers page does not show it. Type it, or leave it empty and it is read from the fee on an imported statement" },
+      hint: "Left empty, it comes from the product, or from the fee on an imported statement" },
     { name: "closed_on", label: "Closed on", type: "date", value: c.closed_on },
     { name: "downgrade_note", label: "Downgrade path", value: c.downgrade_note, hint: "What it can be changed to with no fee" },
   ];
@@ -562,7 +573,7 @@ async function cardsView() {
       h("div", { class: "row" },
         h("div", { class: "grow" }, h("div", { class: "title" }, cardName(c)),
           h("div", { class: "muted" }, [issuerOf[c.issuer]?.name, c.product, c.owner, c.opened_on && `opened ${fmtDate(c.opened_on)}`].filter(Boolean).join(" · "))),
-        h("div", { class: "stack" }, h("div", { class: "amount" }, c.annual_fee_cents ? money(c.annual_fee_cents) + " fee" : "Fee not set"),
+        h("div", { class: "stack" }, h("div", { class: "amount" }, feeText(c)),
           c.closed_on && h("span", { class: "chip" }, "closed"))),
       yearOf[c.id] && yearNode(yearOf[c.id]),
       years.length > 0 && table(["Year from", "#Confirmed", "#Claimed", "#Fee", "#Net"], years.map((y) => [

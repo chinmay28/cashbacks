@@ -267,7 +267,8 @@ Everything is JSON under `/api/v1`, with a bearer token on every request. The se
 | `POST /offers/{id}/used`, `DELETE /offers/{id}/used` | Dashboard | Mark used, and take the mark back (O8) |
 | `PUT /offers/{id}/star`, `DELETE /offers/{id}/star` | Dashboard | Star an offer, and clear the star |
 | `POST /offers/{id}/pick` | Dashboard | Pick the card for a held offer (O4) |
-| `GET /cards`, `PATCH /cards/{id}` | Dashboard | List cards; rename; set open date, fee and owner |
+| `GET /cards`, `PATCH /cards/{id}` | Dashboard | List cards; rename; set product, open date, fee and owner |
+| `GET /products` | Dashboard | The standard products and the day they were last checked |
 | `GET /issuers`, `PATCH /issuers/{id}` | Dashboard | Read and set `auto_add`, `offer_scope`, `stale_after_days` |
 | `GET /merchants`, `PATCH /merchants/{id}`, `POST /merchants/{id}/merge` | Dashboard | Watchlist, rename, merge |
 
@@ -389,7 +390,7 @@ func Windows(r Rule, opened, from, to date.Date) []Window
 - Tables: `credit_rules`, `credit_enrollments`, `credit_uses` (an amount used against one window, by hand or matched). There is no `card_products` table: a rule names its product, and applies to every card whose `product` is that name.
 - Bonus goals, rotating categories and certificates each get a small table. Fee renewals derive from `cards.opened_on` and `annual_fee_cents`.
 - Each is a `queue.Source`. Nothing in the queue, the alerts, the dashboard or the widget changes.
-- Rules are the owner's own data, entered by hand or by CSV. Nothing is copied from a catalog under a license this repository does not carry.
+- Rules are the owner's own data. The standard products (below) start them off; nothing is copied from a catalog under a license this repository does not carry.
 
 ### Phase 3: card advice and stacking
 
@@ -474,6 +475,17 @@ The extension can read a card's posted transactions from the issuer's activity p
 - **A page shows a few months.** Older statements still come from a CSV export.
 - A reading is stored with the source `feed`: it is a feed the owner's browser carries.
 - If a page shows the day of the purchase where the file has the day it posted, a transaction read from both is stored twice. Where that is seen, the page's reader takes the posted date.
+
+### Standard products
+
+The server ships a list of card products (`internal/product/standard.json`): for each, its issuer, its name, other ways a bank writes it, its annual fee, and a catalog of its credits and earn rates. It exists so that a card needs nothing typed.
+
+- **Matching.** When a card is read from a page, added by hand, or found at start-up with no product chosen, its name is compared with the issuer's products: the label the page gives, then the nickname, then whatever is in the product field. The bank's name and filler ("card", "Visa", "Signature", "Rewards") are dropped, and what is left must be exactly one product's words. "Sapphire Reserve" is the Chase Sapphire Reserve; "Delta SkyMiles Platinum Card" is not the Platinum Card. A wrong product brings a wrong fee and wrong credits, so a near miss is no match.
+- **What a match sets.** The product, and the annual fee while the card's own is zero. A fee the owner typed or a statement showed is kept.
+- **The owner's choice wins.** `cards.product_by` records who chose: nobody, `match`, or `owner`. A product the owner picked is never changed, whatever a page says later.
+- **The catalog.** At start-up each standard product's credits and earn rates are offered to the catalog once. A product the catalog already has a rule or a rate for is left as it is, and what the owner changes or deletes afterwards is not put back. A point value is stored only for a program that has none, at one cent.
+- **It goes stale.** The list is written by hand and carries the day it was last checked. A later release can add products; it does not rewrite ones already offered.
+- A bank whose page does not name the card (U.S. Bank, PayPal and Bank of America today) gives nothing to match, so the product comes from the nickname or from the owner.
 
 ### The card's year
 

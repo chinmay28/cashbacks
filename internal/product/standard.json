@@ -1,0 +1,1977 @@
+{
+ "as_of": "2026-06-01",
+ "products": [
+  {
+   "issuer": "chase",
+   "name": "Chase Sapphire Reserve",
+   "aliases": [
+    "Sapphire Reserve"
+   ],
+   "annual_fee_cents": 79500
+  },
+  {
+   "issuer": "chase",
+   "name": "Chase Sapphire Preferred",
+   "aliases": [
+    "Sapphire Preferred"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "chase",
+   "name": "Chase Freedom Unlimited",
+   "aliases": [
+    "Freedom Unlimited"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "chase",
+   "name": "Chase Freedom Flex",
+   "aliases": [
+    "Freedom Flex"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "chase",
+   "name": "Chase Ink Business Preferred",
+   "aliases": [
+    "Ink Business Preferred",
+    "Ink Preferred",
+    "Business Preferred"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "chase",
+   "name": "Chase Ink Business Cash",
+   "aliases": [
+    "Ink Business Cash",
+    "Ink Cash",
+    "Business Cash"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "chase",
+   "name": "Chase Ink Business Unlimited",
+   "aliases": [
+    "Ink Business Unlimited",
+    "Ink Unlimited",
+    "Business Unlimited"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "chase",
+   "name": "Prime Visa",
+   "aliases": [
+    "Amazon Prime Visa",
+    "Amazon Prime Rewards",
+    "Prime Rewards",
+    "Amazon Prime"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "amex",
+   "name": "The Platinum Card",
+   "aliases": [
+    "Platinum",
+    "Platinum Card"
+   ],
+   "annual_fee_cents": 89500
+  },
+  {
+   "issuer": "amex",
+   "name": "American Express Gold Card",
+   "aliases": [
+    "Gold",
+    "Gold Card"
+   ],
+   "annual_fee_cents": 32500
+  },
+  {
+   "issuer": "amex",
+   "name": "American Express Green Card",
+   "aliases": [
+    "Green",
+    "Green Card"
+   ],
+   "annual_fee_cents": 15000
+  },
+  {
+   "issuer": "amex",
+   "name": "Blue Cash Preferred",
+   "aliases": [
+    "Blue Cash Preferred Card"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "amex",
+   "name": "Blue Cash Everyday",
+   "aliases": [
+    "Blue Cash Everyday Card"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "amex",
+   "name": "The Business Platinum Card",
+   "aliases": [
+    "Business Platinum",
+    "Business Platinum Card"
+   ],
+   "annual_fee_cents": 89500
+  },
+  {
+   "issuer": "amex",
+   "name": "American Express Business Gold Card",
+   "aliases": [
+    "Business Gold",
+    "Business Gold Card"
+   ],
+   "annual_fee_cents": 37500
+  },
+  {
+   "issuer": "amex",
+   "name": "Blue Business Plus",
+   "aliases": [
+    "Blue Business Plus Card"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "capitalone",
+   "name": "Capital One Venture X",
+   "aliases": [
+    "Venture X",
+    "VentureX",
+    "Venture X Rewards"
+   ],
+   "annual_fee_cents": 39500
+  },
+  {
+   "issuer": "capitalone",
+   "name": "Capital One Venture",
+   "aliases": [
+    "Venture",
+    "Venture Rewards"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "capitalone",
+   "name": "Capital One VentureOne",
+   "aliases": [
+    "VentureOne",
+    "VentureOne Rewards"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "capitalone",
+   "name": "Capital One Savor",
+   "aliases": [
+    "Savor",
+    "Savor Rewards",
+    "SavorOne",
+    "SavorOne Rewards"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "capitalone",
+   "name": "Capital One Quicksilver",
+   "aliases": [
+    "Quicksilver",
+    "Quicksilver Rewards"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "citi",
+   "name": "Citi Strata Premier",
+   "aliases": [
+    "Strata Premier"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "citi",
+   "name": "Citi Double Cash",
+   "aliases": [
+    "Double Cash"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "citi",
+   "name": "Citi Custom Cash",
+   "aliases": [
+    "Custom Cash"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "bofa",
+   "name": "Bank of America Customized Cash Rewards",
+   "aliases": [
+    "Customized Cash Rewards",
+    "Customized Cash"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "bofa",
+   "name": "Bank of America Unlimited Cash Rewards",
+   "aliases": [
+    "Unlimited Cash Rewards",
+    "Unlimited Cash"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "bofa",
+   "name": "Bank of America Travel Rewards",
+   "aliases": [
+    "Travel Rewards"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "bofa",
+   "name": "Bank of America Premium Rewards",
+   "aliases": [
+    "Premium Rewards"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "bofa",
+   "name": "Bank of America Premium Rewards Elite",
+   "aliases": [
+    "Premium Rewards Elite"
+   ],
+   "annual_fee_cents": 55000
+  },
+  {
+   "issuer": "usbank",
+   "name": "U.S. Bank Altitude Reserve",
+   "aliases": [
+    "Altitude Reserve"
+   ],
+   "annual_fee_cents": 40000
+  },
+  {
+   "issuer": "usbank",
+   "name": "U.S. Bank Altitude Connect",
+   "aliases": [
+    "Altitude Connect"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "usbank",
+   "name": "U.S. Bank Altitude Go",
+   "aliases": [
+    "Altitude Go"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "usbank",
+   "name": "U.S. Bank Cash+",
+   "aliases": [
+    "Cash+",
+    "Cash Plus"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "usbank",
+   "name": "U.S. Bank Smartly",
+   "aliases": [
+    "Smartly"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "wellsfargo",
+   "name": "Wells Fargo Active Cash",
+   "aliases": [
+    "Active Cash"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "wellsfargo",
+   "name": "Wells Fargo Autograph",
+   "aliases": [
+    "Autograph"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "bilt",
+   "name": "Bilt Blue Card",
+   "aliases": [
+    "Bilt Blue",
+    "Blue"
+   ],
+   "annual_fee_cents": 0
+  },
+  {
+   "issuer": "bilt",
+   "name": "Bilt Obsidian Card",
+   "aliases": [
+    "Bilt Obsidian",
+    "Obsidian"
+   ],
+   "annual_fee_cents": 9500
+  },
+  {
+   "issuer": "bilt",
+   "name": "Bilt Palladium Card",
+   "aliases": [
+    "Bilt Palladium",
+    "Palladium"
+   ],
+   "annual_fee_cents": 49500
+  },
+  {
+   "issuer": "paypal",
+   "name": "PayPal Cashback Mastercard",
+   "aliases": [
+    "PayPal Cashback",
+    "Cashback"
+   ],
+   "annual_fee_cents": 0
+  }
+ ],
+ "catalog": {
+  "version": 1,
+  "credit_rules": [
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "Travel credit",
+    "amount_cents": 30000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Any travel purchase",
+    "category": "travel",
+    "safe_days": 5,
+    "statement_text": "travel credit"
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "The Edit hotel credit",
+    "amount_cents": 25000,
+    "cycle": "semiannual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Prepaid stay of two nights or more booked with The Edit through Chase Travel",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "Exclusive Tables dining credit",
+    "amount_cents": 15000,
+    "cycle": "semiannual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Restaurants in Sapphire Reserve Exclusive Tables",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "StubHub credit",
+    "amount_cents": 15000,
+    "cycle": "semiannual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "StubHub or viagogo purchases",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "Lyft credit",
+    "amount_cents": 1000,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Lyft rides, in the Lyft app",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "Peloton credit",
+    "amount_cents": 1000,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "Peloton membership",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "name": "Trusted traveller fee",
+    "amount_cents": 12000,
+    "cycle": "every_n_years",
+    "every_n": 4,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Global Entry, TSA PreCheck or NEXUS application fee",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Chase Sapphire Preferred",
+    "name": "Hotel credit",
+    "amount_cents": 5000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Hotel stay booked through Chase Travel",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Hotel credit",
+    "amount_cents": 30000,
+    "cycle": "semiannual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Prepaid Fine Hotels + Resorts or The Hotel Collection stay booked through Amex Travel",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Resy credit",
+    "amount_cents": 10000,
+    "cycle": "quarterly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "U.S. Resy restaurants",
+    "category": "dining",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Digital entertainment credit",
+    "amount_cents": 2500,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "The listed streaming and news subscriptions",
+    "category": "streaming",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "lululemon credit",
+    "amount_cents": 7500,
+    "cycle": "quarterly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "lululemon stores and lululemon.com in the U.S.",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Airline fee credit",
+    "amount_cents": 20000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "Incidental fees at the one airline you selected",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Uber Cash",
+    "amount_cents": 1500,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Uber rides and Uber Eats in the U.S., with the card added to the Uber app",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "CLEAR Plus credit",
+    "amount_cents": 20900,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "CLEAR Plus membership",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Walmart+ credit",
+    "amount_cents": 1295,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "Walmart+ monthly membership",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Saks credit",
+    "amount_cents": 5000,
+    "cycle": "semiannual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "Saks Fifth Avenue",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "The Platinum Card",
+    "name": "Trusted traveller fee",
+    "amount_cents": 12000,
+    "cycle": "every_n_years",
+    "every_n": 4,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Global Entry, TSA PreCheck or NEXUS application fee",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "American Express Gold Card",
+    "name": "Dining credit",
+    "amount_cents": 1000,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "Grubhub, The Cheesecake Factory, Goldbelly, Wine.com and Five Guys",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "American Express Gold Card",
+    "name": "Uber Cash",
+    "amount_cents": 1000,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Uber rides and Uber Eats in the U.S., with the card added to the Uber app",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "American Express Gold Card",
+    "name": "Resy credit",
+    "amount_cents": 5000,
+    "cycle": "semiannual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "U.S. Resy restaurants",
+    "category": "dining",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "American Express Gold Card",
+    "name": "Dunkin' credit",
+    "amount_cents": 700,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "Dunkin' in the U.S.",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "American Express Green Card",
+    "name": "CLEAR Plus credit",
+    "amount_cents": 20900,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "CLEAR Plus membership",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Blue Cash Preferred",
+    "name": "Disney streaming credit",
+    "amount_cents": 1000,
+    "cycle": "monthly",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": true,
+    "qualifies": "A Disney+, Hulu or ESPN+ subscription of $9.99 or more",
+    "category": "streaming",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Capital One Venture X",
+    "name": "Travel credit",
+    "amount_cents": 30000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Bookings made through Capital One Travel",
+    "category": "travel",
+    "safe_days": 5,
+    "statement_text": "travel credit"
+   },
+   {
+    "product": "Capital One Venture X",
+    "name": "Trusted traveller fee",
+    "amount_cents": 12000,
+    "cycle": "every_n_years",
+    "every_n": 4,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Global Entry, TSA PreCheck or NEXUS application fee",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Capital One Venture",
+    "name": "Trusted traveller fee",
+    "amount_cents": 12000,
+    "cycle": "every_n_years",
+    "every_n": 4,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Global Entry, TSA PreCheck or NEXUS application fee",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Citi Strata Premier",
+    "name": "Hotel credit",
+    "amount_cents": 10000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "One hotel stay of $500 or more booked through Citi Travel",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Bank of America Premium Rewards",
+    "name": "Airline incidental credit",
+    "amount_cents": 10000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Airline incidental fees such as seat upgrades and bag fees",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Bank of America Premium Rewards",
+    "name": "Trusted traveller fee",
+    "amount_cents": 10000,
+    "cycle": "every_n_years",
+    "every_n": 4,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Global Entry, TSA PreCheck or NEXUS application fee",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Bank of America Premium Rewards Elite",
+    "name": "Airline incidental credit",
+    "amount_cents": 30000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Airline incidental fees such as seat upgrades and bag fees",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "Bank of America Premium Rewards Elite",
+    "name": "Lifestyle credit",
+    "amount_cents": 15000,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "calendar",
+    "enrollment": false,
+    "qualifies": "Streaming, food delivery, fitness and rideshare",
+    "category": "",
+    "safe_days": 5,
+    "statement_text": ""
+   },
+   {
+    "product": "U.S. Bank Altitude Reserve",
+    "name": "Travel and dining credit",
+    "amount_cents": 32500,
+    "cycle": "annual",
+    "every_n": 1,
+    "basis": "anniversary",
+    "enrollment": false,
+    "qualifies": "Travel and dining purchases",
+    "category": "travel",
+    "safe_days": 5,
+    "statement_text": ""
+   }
+  ],
+  "earn_rates": [
+   {
+    "product": "Chase Sapphire Reserve",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "category": "flights",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Reserve",
+    "category": "hotels",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Preferred",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Preferred",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Preferred",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Sapphire Preferred",
+    "category": "streaming",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Freedom Unlimited",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 150,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Freedom Unlimited",
+    "category": "dining",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Freedom Unlimited",
+    "category": "drugstores",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Freedom Flex",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Freedom Flex",
+    "category": "dining",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Freedom Flex",
+    "category": "drugstores",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Preferred",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Preferred",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 15000000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Preferred",
+    "category": "shipping",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 15000000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Preferred",
+    "category": "phone and internet",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Chase Ultimate Rewards",
+    "cap_cents": 15000000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Cash",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Cash",
+    "category": "office supplies",
+    "kind": "cash",
+    "rate_bp": 500,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 2500000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Cash",
+    "category": "phone and internet",
+    "kind": "cash",
+    "rate_bp": 500,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 2500000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Cash",
+    "category": "gas",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 2500000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Cash",
+    "category": "dining",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 2500000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Chase Ink Business Unlimited",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 150,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Prime Visa",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Prime Visa",
+    "category": "amazon",
+    "kind": "cash",
+    "rate_bp": 500,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Prime Visa",
+    "category": "gas",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Prime Visa",
+    "category": "dining",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Prime Visa",
+    "category": "transit",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "The Platinum Card",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "The Platinum Card",
+    "category": "flights",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 500,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 50000000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Gold Card",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Gold Card",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 5000000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Gold Card",
+    "category": "groceries",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 2500000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Gold Card",
+    "category": "flights",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Green Card",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Green Card",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Green Card",
+    "category": "transit",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Green Card",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Preferred",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Preferred",
+    "category": "groceries",
+    "kind": "cash",
+    "rate_bp": 600,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 600000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Preferred",
+    "category": "streaming",
+    "kind": "cash",
+    "rate_bp": 600,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Preferred",
+    "category": "transit",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Preferred",
+    "category": "gas",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Everyday",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Everyday",
+    "category": "groceries",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 600000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Everyday",
+    "category": "online shopping",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 600000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Cash Everyday",
+    "category": "gas",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 600000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "The Business Platinum Card",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "The Business Platinum Card",
+    "category": "flights",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 500,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "American Express Business Gold Card",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Blue Business Plus",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Amex Membership Rewards",
+    "cap_cents": 5000000,
+    "cap_period": "year",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Venture X",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Capital One miles",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Venture",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Capital One miles",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One VentureOne",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 125,
+    "program": "Capital One miles",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Savor",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Savor",
+    "category": "dining",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Savor",
+    "category": "groceries",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Savor",
+    "category": "entertainment",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Savor",
+    "category": "streaming",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Capital One Quicksilver",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 150,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Strata Premier",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Citi ThankYou points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Strata Premier",
+    "category": "flights",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Citi ThankYou points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Strata Premier",
+    "category": "hotels",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Citi ThankYou points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Strata Premier",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Citi ThankYou points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Strata Premier",
+    "category": "groceries",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Citi ThankYou points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Strata Premier",
+    "category": "gas",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Citi ThankYou points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Double Cash",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Citi Custom Cash",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Customized Cash Rewards",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Customized Cash Rewards",
+    "category": "groceries",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 250000,
+    "cap_period": "quarter",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Customized Cash Rewards",
+    "category": "wholesale clubs",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 250000,
+    "cap_period": "quarter",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Unlimited Cash Rewards",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 150,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Travel Rewards",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 150,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Premium Rewards",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 150,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Premium Rewards",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Premium Rewards",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Premium Rewards Elite",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 150,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Premium Rewards Elite",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Bank of America Premium Rewards Elite",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "Bank of America points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Reserve",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Reserve",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Connect",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Connect",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Connect",
+    "category": "gas",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Connect",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Connect",
+    "category": "groceries",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Connect",
+    "category": "streaming",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Go",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Go",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 400,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 200000,
+    "cap_period": "quarter",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Go",
+    "category": "groceries",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Go",
+    "category": "gas",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Altitude Go",
+    "category": "streaming",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 200,
+    "program": "U.S. Bank Altitude points",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Cash+",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 100,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "U.S. Bank Smartly",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Active Cash",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 200,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 100,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "dining",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "travel",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "gas",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "transit",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "streaming",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "Wells Fargo Autograph",
+    "category": "phone and internet",
+    "kind": "points",
+    "rate_bp": 0,
+    "points_x100": 300,
+    "program": "Wells Fargo Rewards",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "PayPal Cashback Mastercard",
+    "category": "",
+    "kind": "cash",
+    "rate_bp": 150,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   },
+   {
+    "product": "PayPal Cashback Mastercard",
+    "category": "paypal",
+    "kind": "cash",
+    "rate_bp": 300,
+    "points_x100": 0,
+    "program": "",
+    "cap_cents": 0,
+    "cap_period": "",
+    "needs_activation": false
+   }
+  ],
+  "point_values": [
+   {
+    "program": "Amex Membership Rewards",
+    "centicents": 100
+   },
+   {
+    "program": "Bank of America points",
+    "centicents": 100
+   },
+   {
+    "program": "Capital One miles",
+    "centicents": 100
+   },
+   {
+    "program": "Chase Ultimate Rewards",
+    "centicents": 100
+   },
+   {
+    "program": "Citi ThankYou points",
+    "centicents": 100
+   },
+   {
+    "program": "U.S. Bank Altitude points",
+    "centicents": 100
+   },
+   {
+    "program": "Wells Fargo Rewards",
+    "centicents": 100
+   }
+  ],
+  "deals": [],
+  "layer_rules": []
+ }
+}

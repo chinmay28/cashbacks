@@ -50,7 +50,7 @@ func newRig(t *testing.T) *rig {
 	}
 	t.Cleanup(func() { db.Close() })
 	r := &rig{t: t, clock: clock.At(time.Date(2027, 1, 10, 18, 5, 0, 0, time.UTC)), push: &recorder{}}
-	r.app, err = New(db, r.clock, Options{Token: token, Version: "test", Notifier: r.push, Logger: slog.New(slog.DiscardHandler)})
+	r.app, err = New(db, r.clock, Options{Token: token, Version: "test", Notifier: r.push, EmptyCatalog: true, Logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
