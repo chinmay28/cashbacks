@@ -42,14 +42,14 @@ func daysLeftOf(ranked []Ranked) []int {
 	return out
 }
 
-func TestRankOrdersByDollarsPerDayLeft(t *testing.T) {
+func TestRankOrdersBySoonestFirst(t *testing.T) {
 	got := Rank([]Item{
-		item("fifty-in-ten-days", 5000, 9, 12),  // $5 a day
-		item("ten-today", 1000, 0, 3),           // $10 a day
-		item("thirty-in-five-days", 3000, 4, 7), // $6 a day
+		item("fifty-in-ten-days", 5000, 9, 12),
+		item("one-today", 100, 0, 3),
+		item("thirty-in-five-days", 3000, 4, 7),
 	}, today)
 
-	if want := []string{"ten-today", "thirty-in-five-days", "fifty-in-ten-days"}; !reflect.DeepEqual(refs(got), want) {
+	if want := []string{"one-today", "thirty-in-five-days", "fifty-in-ten-days"}; !reflect.DeepEqual(refs(got), want) {
 		t.Errorf("order = %v, want %v", refs(got), want)
 	}
 	if want := []int{1, 5, 10}; !reflect.DeepEqual(daysLeftOf(got), want) {
@@ -71,38 +71,41 @@ func TestRankDropsItemsPastTheirDeadline(t *testing.T) {
 	}
 }
 
-func TestRankPutsItemsWithNoKnownValueLast(t *testing.T) {
+func TestRankPutsAnEarlierItemFirstWhateverItIsWorth(t *testing.T) {
 	unvalued := Item{Ref: "points-offer-due-today", Kind: KindOffer, SafeBy: today, Deadline: today.AddDays(1)}
 	got := Rank([]Item{
+		item("large-far-off", 90000, 300, 303),
 		unvalued,
-		item("one-dollar-far-off", 100, 300, 303),
 	}, today)
 
-	if want := []string{"one-dollar-far-off", "points-offer-due-today"}; !reflect.DeepEqual(refs(got), want) {
-		t.Errorf("order = %v, want %v", refs(got), want)
-	}
-}
-
-func TestRankOrdersItemsWithNoKnownValueByDaysLeft(t *testing.T) {
-	later := Item{Ref: "a-later", Kind: KindOffer, SafeBy: today.AddDays(9), Deadline: today.AddDays(9)}
-	sooner := Item{Ref: "b-sooner", Kind: KindOffer, SafeBy: today.AddDays(2), Deadline: today.AddDays(2)}
-	got := Rank([]Item{later, sooner}, today)
-
-	if want := []string{"b-sooner", "a-later"}; !reflect.DeepEqual(refs(got), want) {
+	if want := []string{"points-offer-due-today", "large-far-off"}; !reflect.DeepEqual(refs(got), want) {
 		t.Errorf("order = %v, want %v", refs(got), want)
 	}
 }
 
 func TestRankBreaksTies(t *testing.T) {
-	// Every item is worth $10 a day. Fewer days left goes first, then Ref.
+	// All due the same day: known value first, then more dollars, then Ref.
+	unvalued := Item{Ref: "0-unvalued", Kind: KindOffer, SafeBy: today.AddDays(2), Deadline: today.AddDays(5)}
 	got := Rank([]Item{
-		item("b", 2000, 1, 5),
-		item("d", 1000, 0, 5),
-		item("a", 1000, 0, 5),
-		item("c", 4000, 3, 5),
+		item("b", 1000, 2, 5),
+		unvalued,
+		item("c", 4000, 2, 5),
+		item("a", 1000, 2, 5),
 	}, today)
 
-	if want := []string{"a", "d", "b", "c"}; !reflect.DeepEqual(refs(got), want) {
+	if want := []string{"c", "a", "b", "0-unvalued"}; !reflect.DeepEqual(refs(got), want) {
+		t.Errorf("order = %v, want %v", refs(got), want)
+	}
+}
+
+func TestRankPutsItemsWithNoDateLast(t *testing.T) {
+	got := Rank([]Item{
+		{Ref: "no-end-date", Kind: KindOffer, AtRisk: 90000, Valued: true},
+		{Ref: "capture_stale:card-1", Kind: KindCaptureStale},
+		item("small-next-month", 100, 30, 33),
+	}, today)
+
+	if want := []string{"small-next-month", "no-end-date", "capture_stale:card-1"}; !reflect.DeepEqual(refs(got), want) {
 		t.Errorf("order = %v, want %v", refs(got), want)
 	}
 }
