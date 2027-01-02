@@ -37,6 +37,19 @@ const (
 	HoldOneCard Hold = "one_card"
 )
 
+// NoExpiry stands for "the issuer's page shows no end date". Some issuers
+// list an offer with its merchant and reward and nothing else. Such an offer
+// is live until a capture no longer shows it, which is when it goes gone.
+//
+// It is a real date, the last one a four-digit year can hold, so that every
+// comparison and every query on the expiry treats the offer as not yet
+// lapsed without a special case. Only what shows a date to the owner, or
+// sets a deadline, asks HasEnd first.
+var NoExpiry = date.New(9999, time.December, 31)
+
+// HasEnd reports whether the issuer gave the offer an end date.
+func (o Offer) HasEnd() bool { return o.Expires != NoExpiry }
+
 // Offer is one offer on one card.
 type Offer struct {
 	ID   ID      `json:"id"`
@@ -55,7 +68,8 @@ type Offer struct {
 	// or travel, when its page gives one.
 	Category string `json:"category"`
 	Reward   Reward `json:"reward"`
-	// Expires is the last day the offer can be used.
+	// Expires is the last day the offer can be used, or NoExpiry when the
+	// issuer's page shows none.
 	Expires date.Date `json:"expires"`
 	Status  Status    `json:"status"`
 	Hold    Hold      `json:"hold"`

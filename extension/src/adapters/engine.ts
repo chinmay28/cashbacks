@@ -17,7 +17,7 @@ import { outline } from "../outline";
 import { parseExpiry } from "../parse/dates";
 import { identify, type CardIdentity } from "../parse/last4";
 import { parseReward } from "../parse/reward";
-import type { AddReport, Capture, IssuerId, PlannedAdd, Reward, Sighting, SightingState } from "../wire";
+import { NO_EXPIRY, type AddReport, type Capture, type IssuerId, type PlannedAdd, type Reward, type Sighting, type SightingState } from "../wire";
 
 /**
  * A field selector is a CSS selector, optionally followed by "@attr" to read
@@ -57,6 +57,14 @@ export interface IssuerSpec {
     /** "Show more" controls outside the offer cards. */
     loadMore?: string[];
   };
+  /** "optional" for a page whose offers carry no end date: such an offer is
+   *  read with NO_EXPIRY in place of being dropped. Left out, an offer with
+   *  no readable date is dropped, which is what shows a selector is wrong. */
+  expiry?: "required" | "optional";
+  /** True when the page is one card's and names it somewhere the selectors
+   *  may miss: the only masked four digits outside the offers are then the
+   *  card. False for a page that lists several accounts in its menus. */
+  cardAnywhere?: boolean;
   /** Optional: text of a status element or button inside the card that means
    *  "already added", for pages with no better marker. */
   addedText?: RegExp;
@@ -193,7 +201,7 @@ export function cardIdentity(spec: IssuerSpec, doc: Document): CardIdentity | nu
       if (id) return id;
     }
   }
-  return soleCardOnPage(spec, doc);
+  return spec.cardAnywhere ? soleCardOnPage(spec, doc) : null;
 }
 
 // "...0806", "…0806", "••••0806": digits behind a mask, which is how a page
@@ -291,6 +299,7 @@ function readOffer(
 
   let expires = parseExpiry(field(card, s.expiry), ref);
   if (expires === null) expires = expiryFromText(textOf(card), ref);
+  if (expires === null && spec.expiry === "optional") expires = NO_EXPIRY;
   if (expires === null) return "expiry";
 
   const title = field(card, s.title) || textOf(card).slice(0, 200);

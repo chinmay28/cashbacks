@@ -75,6 +75,10 @@ func (s QueueSource) Items(_ context.Context, today date.Date) ([]queue.Item, er
 			Deadline: o.Expires,
 			SafeBy:   safeBy(o.Expires, cfg.OfferMarginDays, today),
 		}
+		if !o.HasEnd() {
+			// No end date is known, so none is promised: the item does not lapse.
+			it.Deadline, it.SafeBy = date.Date{}, date.Date{}
+		}
 		it.AtRisk, it.Valued = o.Reward.AtRisk(points)
 		switch {
 		case o.Status == StatusAdded:

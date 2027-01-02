@@ -237,12 +237,15 @@ func (s *snapshot) evaluate(q Query, used consumed) []Option {
 			if !ok {
 				continue
 			}
-			note := fmt.Sprintf("%s (expires %s)", o.Title, o.Expires)
+			note, ends := o.Title+" (no end date shown)", date.Date{}
+			if o.HasEnd() {
+				note, ends = fmt.Sprintf("%s (expires %s)", o.Title, o.Expires), o.Expires
+			}
 			if o.Status == offer.StatusAvailable {
 				note += ": add it to the card first"
 			}
 			if off == nil || v > off.Value {
-				off = &Layer{Kind: stack.CardOffer, Value: v, Note: note, Ref: "offer:" + string(o.ID), Expires: o.Expires}
+				off = &Layer{Kind: stack.CardOffer, Value: v, Note: note, Ref: "offer:" + string(o.ID), Expires: ends}
 			}
 		}
 		if off != nil {

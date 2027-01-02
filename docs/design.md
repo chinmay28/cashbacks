@@ -165,6 +165,8 @@ The server refuses a capture whole, with nothing applied, when:
 - `taken_at` is missing or more than a day in the future;
 - any offer lacks a merchant name, an expiry date, a known `state` or a known reward `kind`.
 
+Some issuers list an offer with its merchant and its reward and no end date (Chase and U.S. Bank, as of January 2027). Such an offer is sent with `"expires": "9999-12-31"`, which is `offer.NoExpiry`: the last date there is. It is a real date on purpose, so that every comparison and query treats the offer as not lapsed with no special case. The offer is live until a capture stops showing it, when it goes `gone`. It has no deadline in the queue, and wherever a date would be shown the words are "no end date shown". An adapter sends it only when its spec says the page carries no dates; elsewhere an offer with no readable date is still dropped.
+
 ### Ingest
 
 `offer.Ingestor.Ingest` runs these steps in one transaction:

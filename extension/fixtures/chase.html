@@ -1,28 +1,37 @@
 <!doctype html>
-<!-- SYNTHETIC FIXTURE. Invented markup and invented merchants; not a copy of any real issuer page. -->
-<html lang="en"><head><title>Offers</title></head>
+<!-- SYNTHETIC FIXTURE. Invented merchants. The structure follows an outline of the live offers hub (January 2027); the tile for an added offer is a guess. -->
+<html lang="en"><head><title>Chase Offers - Offers Hub</title></head>
 <body>
-  <div data-testid="offers-account-selector">Example Freedom Card (...5678)</div>
-  <div role="list">
-    <div role="listitem" data-testid="commerce-tile" data-offer-id="ch-1001">
-      <span data-testid="tile-merchant">Example Store</span>
-      <span data-testid="tile-headline">5% cash back</span>
-      <span data-testid="tile-terms">Earn 5% back on purchases, up to a total of $25.</span>
-      <span data-testid="tile-expiry">12 days left</span>
-      <div role="button" data-testid="commerce-tile-button" aria-label="Add offer Example Store">+</div>
-    </div>
-    <div role="listitem" data-testid="commerce-tile" data-offer-id="ch-1002">
-      <span data-testid="tile-merchant">Sample Grocer</span>
-      <span data-testid="tile-headline">$10 cash back</span>
-      <span data-testid="tile-terms">Get $10 back on a purchase of $50 or more.</span>
-      <span data-testid="tile-expiry">Expires in 5 days</span>
-      <div role="button" data-testid="commerce-tile-button" aria-label="Add offer Sample Grocer">+</div>
-    </div>
-    <div role="listitem" data-testid="commerce-tile" data-offer-id="ch-1003">
-      <span data-testid="tile-merchant">Placeholder Pizza</span>
-      <span data-testid="tile-headline">10% cash back</span>
-      <span data-testid="tile-expiry">30 days left</span>
-      <div data-testid="offer-tile-alert-container-success" role="img" aria-label="Added"></div>
-    </div>
+  <div class="navAccountContainer"><div class="accountSelectorSheetContainer">
+    <button data-testid="account-selector-trigger" data-cy="account-selector-trigger" type="button" aria-expanded="false"><img alt=""><span>Example Preferred...4821</span></button>
+  </div></div>
+  <div class="carouselOfferTileContainer" role="list">
+    <div class="carouselOfferTileClass" role="listitem"><div>
+      <a role="button" class="offerTileContainer" id="FIGG:1001" aria-label="1 of 3 Example Store 10% back Add Offer" data-cy="commerce-tile" data-testid="commerce-tile">
+        <div><div class="tileClickableSurfaceContainer"><div class="titleTagVariant2ContentContainer">
+          <span class="titleTagVariant2Container mds-body-small-heavier">Example Store</span>
+          <span class="subtitleTagVariant2Container mds-body-large-heavier">10% back</span></div></div>
+        <div class="hidedaysLeftBanner"><div><svg aria-hidden="true" data-cy="commerce-tile-button" data-testid="commerce-tile-button"></svg></div></div></div>
+      </a></div></div>
+    <div class="carouselOfferTileClass" role="listitem"><div>
+      <a role="button" class="offerTileContainer" id="FIGG:1002" aria-label="2 of 3 Sample Rentals $30 cash back Added" data-cy="commerce-tile" data-testid="commerce-tile">
+        <div><div class="tileClickableSurfaceContainer"><div class="titleTagVariant2ContentContainer">
+          <span class="titleTagVariant2Container mds-body-small-heavier">Sample Rentals</span>
+          <span class="subtitleTagVariant2Container mds-body-large-heavier">$30 cash back</span></div></div></div>
+      </a></div></div>
   </div>
+  <h2>All offers</h2>
+  <div role="list">
+    <div role="listitem"><div>
+      <a role="button" class="offerTileContainer" id="FIGG:1001" aria-label="1 of 2 Example Store 10% back Add Offer" data-cy="commerce-tile" data-testid="commerce-tile">
+        <div><span class="mds-body-small-heavier">Example Store</span><span class="mds-body-large-heavier">10% back</span>
+        <svg aria-hidden="true" data-testid="commerce-tile-button"></svg></div>
+      </a></div></div>
+    <div role="listitem"><div>
+      <a role="button" class="offerTileContainer" id="FIGG:1003" aria-label="2 of 2 Placeholder Cafe 5% cash back Add Offer" data-cy="commerce-tile" data-testid="commerce-tile">
+        <div><span class="mds-body-small-heavier">Placeholder Cafe</span><span class="mds-body-large-heavier">5% cash back</span>
+        <svg aria-hidden="true" data-testid="commerce-tile-button"></svg></div>
+      </a></div></div>
+  </div>
+  <button data-testid="carouselSeeAllOrSeeMoreButton" type="button">See more offers</button>
 </body></html>

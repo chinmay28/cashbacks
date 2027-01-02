@@ -43,6 +43,9 @@ const fmtDate = (s) => {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 };
 const fmtTime = (s) => (s ? new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "");
+// An offer whose issuer shows no end date carries the last date there is.
+const NO_EXPIRY = "9999-12-31";
+const expiryText = (on, live = true) => (on === NO_EXPIRY ? "no end date shown" : `${live ? "expires" : "expired"} ${fmtDate(on)}`);
 const daysLeft = (n) => (n < 0 ? "no deadline" : n === 0 ? "today" : n === 1 ? "1 day left" : `${n} days left`);
 const words = (s) => String(s || "").replace(/_/g, " ");
 // Only web addresses become links; anything else typed into a deal stays text.
@@ -291,7 +294,7 @@ async function offersView() {
           h("div", {}, o.title),
           h("div", {}, h("span", { class: "chip " + (o.status === "added" ? "chip--primary" : o.status === "used" ? "chip--good" : "") }, words(o.status)), " ",
             o.hold !== "none" && h("span", { class: "chip chip--warn" }, o.picked ? "picked" : "held: one card only"), " ",
-            h("span", { class: "muted" }, `${cardName(cardOf[o.card])} · ${live ? "expires" : "expired"} ${fmtDate(o.expires)}`))),
+            h("span", { class: "muted" }, `${cardName(cardOf[o.card])} · ${expiryText(o.expires, live)}`))),
         h("div", { class: "stack" }, h("div", { class: "amount" }, rewardText(o.reward)),
           h("button", { class: "btn btn--quiet star", type: "button", "aria-pressed": String(o.starred), "aria-label": o.starred ? "Remove star" : "Star this offer",
             onclick: () => act(() => api(o.starred ? "DELETE" : "PUT", `/offers/${o.id}/star`)) }, o.starred ? "★" : "☆"))),
@@ -453,7 +456,7 @@ async function adviseView() {
     h("h2", {}, r.merchant ? `At ${r.merchant.name}` : `For ${adviceQuery.category}`),
     r.options.length ? r.options.map((o, i) => optionNode(o, i === 0)) : empty("No open card earns here yet. Add earn rates under More → Catalog."),
     r.offers.length > 0 && section("Offers here", r.offers.map((o) => h("div", { class: "card row" },
-      h("div", { class: "grow" }, h("div", { class: "title" }, o.title), h("div", { class: "muted" }, `${o.card_nickname} ··${o.card_last4} · expires ${fmtDate(o.expires)}`)),
+      h("div", { class: "grow" }, h("div", { class: "title" }, o.title), h("div", { class: "muted" }, `${o.card_nickname} ··${o.card_last4} · ${expiryText(o.expires)}`)),
       h("span", { class: "chip " + (o.status === "added" ? "chip--primary" : "chip--warn") }, o.status === "added" ? "added" : "not added")))),
     r.deals.length > 0 && section("Deals here", r.deals.map((d) => h("div", { class: "card row" },
       h("div", { class: "grow" }, h("div", { class: "title" }, `${layerName[d.kind]}: ${d.source}`), h("div", { class: "muted" }, d.note + (d.ends ? ` · until ${fmtDate(d.ends)}` : ""))),

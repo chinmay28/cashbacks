@@ -9,7 +9,7 @@ import { addWithSpec, readWithSpec, specMatches, type IssuerSpec } from "../src/
 import { spec as paypal } from "../src/adapters/paypal";
 import { adapters, findAdapter } from "../src/adapters/registry";
 import { spec as usbank } from "../src/adapters/usbank";
-import { ISSUERS } from "../src/wire";
+import { ISSUERS, NO_EXPIRY } from "../src/wire";
 import { loadFixture, planned, testEnv, wireAdd, wireTabs } from "./helpers";
 
 const URLS = {
@@ -21,6 +21,39 @@ const URLS = {
   paypal: "https://www.paypal.com/offers",
   bananarepublic: "https://www.barclaycardus.com/servicing/offers",
 } as const;
+
+// Two invented pages, and specs for them, on which the engine itself is
+// tested: tiles with relative dates and an add control, and a plain list.
+const tiles: IssuerSpec = {
+  ...chase,
+  expiry: "required",
+  cardAnywhere: false,
+  selectors: {
+    offerCard: ['[data-testid="commerce-tile"]'],
+    merchant: ['[data-testid="tile-merchant"]'],
+    title: ['[data-testid="tile-headline"]'],
+    terms: ['[data-testid="tile-terms"]'],
+    expiry: ['[data-testid="tile-expiry"]'],
+    issuerRef: ["@data-offer-id"],
+    addedMarker: ['[data-testid="offer-tile-alert-container-success"]'],
+    addButton: ['[data-testid="commerce-tile-button"]'],
+    cardLabel: ['[data-testid="offers-account-selector"]'],
+  },
+};
+const list: IssuerSpec = {
+  ...usbank,
+  expiry: "required",
+  selectors: {
+    offerCard: ['[data-testid="offer-item"]'],
+    merchant: ['[data-testid="offer-merchant-name"]'],
+    title: ['[data-testid="offer-description"]'],
+    expiry: ['[data-testid="offer-end-date"]'],
+    issuerRef: ["@data-offer-id"],
+    addedMarker: ['[aria-pressed="true"]'],
+    addButton: ['button[data-testid="offer-activate"]'],
+    cardLabel: ['[data-testid="offers-account"]'],
+  },
+};
 
 const AMEX_TABS: Array<[string, string]> = [
   ['[data-testid="offers-tab-eligible"]', "#panel-eligible"],
@@ -142,14 +175,54 @@ describe("amex read", () => {
   });
 });
 
-describe("chase read", () => {
+describe("tiles read", () => {
   it("reads tiles, relative expiry and the cap from the terms", async () => {
-    const c = await readWithSpec(chase, loadFixture("chase", URLS.chase), testEnv());
-    expect(c).toMatchObject({ issuer: "chase", card_last4: "5678", card_label: "Example Freedom Card", complete: true });
+    const c = await readWithSpec(tiles, loadFixture("engine-tiles", URLS.chase), testEnv());
+    expect(c).toMatchObject({ card_last4: "5678", card_label: "Example Freedom Card", complete: true });
     expect(c.offers.map((o) => [o.issuer_ref, o.merchant_name, o.reward, o.expires, o.state])).toEqual([
       ["ch-1001", "Example Store", { kind: "percent_back", rate_bp: 500, max_reward_cents: 2500 }, "2027-01-22", "available"],
       ["ch-1002", "Sample Grocer", { kind: "fixed_back", amount_cents: 1000, min_spend_cents: 5000 }, "2027-01-15", "available"],
       ["ch-1003", "Placeholder Pizza", { kind: "percent_back", rate_bp: 1000 }, "2027-02-09", "added"],
+    ]);
+  });
+});
+
+describe("chase read", () => {
+  it("reads the hub's tiles once each, with no end date, for the card in the selector", async () => {
+    const c = await readWithSpec(chase, loadFixture("chase", URLS.chase), testEnv());
+    expect(c).toMatchObject({ issuer: "chase", card_last4: "4821", card_label: "Example Preferred", complete: true });
+    expect(c.offers.map((o) => [o.merchant_name, o.title, o.reward, o.expires, o.state])).toEqual([
+      ["Example Store", "10% back", { kind: "percent_back", rate_bp: 1000 }, NO_EXPIRY, "available"],
+      ["Sample Rentals", "$30 cash back", { kind: "fixed_back", amount_cents: 3000 }, NO_EXPIRY, "added"],
+      ["Placeholder Cafe", "5% cash back", { kind: "percent_back", rate_bp: 500 }, NO_EXPIRY, "available"],
+    ]);
+  });
+
+  it("finds the card by its masked digits when the selector is gone", async () => {
+    const doc = loadFixture("chase", URLS.chase);
+    doc.querySelector("button")!.removeAttribute("data-testid");
+    doc.querySelector("button")!.removeAttribute("data-cy");
+    expect((await readWithSpec(chase, doc, testEnv())).card_last4).toBe("4821");
+  });
+
+  it("does not press the hidden add control", async () => {
+    const doc = loadFixture("chase", URLS.chase);
+    const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', null);
+    const r = await addWithSpec(chase, doc, planned({ title: "5% cash back", merchant_name: "Placeholder Cafe", expires: NO_EXPIRY }), testEnv());
+    expect(r.outcome).not.toBe("added");
+    expect(adds.clicks).toEqual([]);
+  });
+});
+
+describe("usbank read", () => {
+  it("reads the deals with no end date, for the card set in the options and no other", async () => {
+    const doc = loadFixture("usbank", URLS.usbank);
+    await expect(readWithSpec(usbank, doc, testEnv())).rejects.toBeInstanceOf(PageNotRecognisedError);
+    const c = await readWithSpec(usbank, doc, testEnv(), { cardHint: { last4: "4287", label: "Cash+" } });
+    expect(c).toMatchObject({ issuer: "usbank", card_last4: "4287", card_label: "Cash+", complete: true });
+    expect(c.offers.map((o) => [o.merchant_name, o.title, o.category, o.reward, o.expires, o.state])).toEqual([
+      ["Example Garden", "20% cash back", "Online only", { kind: "percent_back", rate_bp: 2000 }, NO_EXPIRY, "available"],
+      ["Sample Pizzeria", "5% cash back", "In store only", { kind: "percent_back", rate_bp: 500 }, NO_EXPIRY, "added"],
     ]);
   });
 });
@@ -190,9 +263,9 @@ describe("bofa read", () => {
   });
 });
 
-describe("usbank read", () => {
+describe("list read", () => {
   it("drops an offer with no readable expiry and marks the capture incomplete", async () => {
-    const c = await readWithSpec(usbank, loadFixture("usbank", URLS.usbank), testEnv());
+    const c = await readWithSpec(list, loadFixture("engine-list", URLS.usbank), testEnv());
     expect(c.complete).toBe(false);
     expect(c.card_last4).toBe("1357");
     expect(c.offers.map((o) => [o.issuer_ref, o.state, o.expires])).toEqual([
@@ -277,9 +350,9 @@ describe("a page that matches by URL but not by content", () => {
   });
 
   it("is not recognised when offers are there but the card is not named", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+    const doc = loadFixture("engine-tiles", URLS.chase);
     doc.querySelector('[data-testid="offers-account-selector"]')!.remove();
-    await expect(readWithSpec(chase, doc, testEnv())).rejects.toBeInstanceOf(PageNotRecognisedError);
+    await expect(readWithSpec(tiles, doc, testEnv())).rejects.toBeInstanceOf(PageNotRecognisedError);
   });
 });
 
@@ -288,7 +361,7 @@ describe("read presses nothing that changes the account", () => {
     ["amex", amex, URLS.amex, '[data-testid="offer-card"]', '[data-testid="offer-add-button"]'],
     ["chase", chase, URLS.chase, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]'],
     ["bofa", bofa, URLS.bofa, ".deal-card", ".add-deal"],
-    ["usbank", usbank, URLS.usbank, '[data-testid="offer-item"]', '[data-testid="offer-activate"]'],
+    ["usbank", usbank, URLS.usbank, ".vicinityCard__contentWrapper", '[data-testid="activate-offer"]'],
     ["bilt", bilt, URLS.bilt, '[data-testid="card-offer"]', '[data-testid="card-offer-activate"]'],
     ["paypal", paypal, URLS.paypal, '[data-testid="offer-tile"]', '[data-testid="offer-tile-save"]'],
     ["bananarepublic", bananarepublic, URLS.bananarepublic, ".merchant-offer", ".merchant-offer__activate"],
@@ -321,15 +394,15 @@ describe("add", () => {
     expect(doc.querySelector('[data-testid="offers-tab-eligible"]')!.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("chase: one click, confirmed in place", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+  it("tiles: one click, confirmed in place", async () => {
+    const doc = loadFixture("engine-tiles", URLS.chase);
     const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', (card, button) => {
       button.remove();
       const ok = doc.createElement("div");
       ok.setAttribute("data-testid", "offer-tile-alert-container-success");
       card.append(ok);
     });
-    const r = await addWithSpec(chase, doc, planned({ issuer_ref: "ch-1002", title: "$10 cash back" }), testEnv());
+    const r = await addWithSpec(tiles, doc, planned({ issuer_ref: "ch-1002", title: "$10 cash back" }), testEnv());
     expect(r.outcome).toBe("added");
     expect(adds.clicks).toEqual(["ch-1002"]);
   });
@@ -344,10 +417,10 @@ describe("add", () => {
     expect(adds.clicks).toHaveLength(1);
   });
 
-  it("usbank: confirmed by aria-pressed", async () => {
-    const doc = loadFixture("usbank", URLS.usbank);
+  it("list: confirmed by aria-pressed", async () => {
+    const doc = loadFixture("engine-list", URLS.usbank);
     wireAdd(doc, '[data-testid="offer-item"]', '[data-testid="offer-activate"]', (_c, b) => b.setAttribute("aria-pressed", "true"));
-    const r = await addWithSpec(usbank, doc, planned({ issuer_ref: "us-31", title: "Get $15 back on $75+" }), testEnv());
+    const r = await addWithSpec(list, doc, planned({ issuer_ref: "us-31", title: "Get $15 back on $75+" }), testEnv());
     expect(r.outcome).toBe("added");
   });
 
@@ -378,33 +451,33 @@ describe("add", () => {
   });
 
   it("fails, after exactly one click, when the page never confirms", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+    const doc = loadFixture("engine-tiles", URLS.chase);
     const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', null);
-    const r = await addWithSpec(chase, doc, planned({ issuer_ref: "ch-1001", title: "5% cash back" }), testEnv());
+    const r = await addWithSpec(tiles, doc, planned({ issuer_ref: "ch-1001", title: "5% cash back" }), testEnv());
     expect(r.outcome).toBe("failed");
     expect(r.error).toMatch(/did not show the offer as added/);
     expect(adds.clicks).toEqual(["ch-1001"]);
   });
 
   it("presses nothing for an offer that is not on the page", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+    const doc = loadFixture("engine-tiles", URLS.chase);
     const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', null);
-    const r = await addWithSpec(chase, doc, planned({ issuer_ref: "ch-9999", title: "5% cash back" }), testEnv());
+    const r = await addWithSpec(tiles, doc, planned({ issuer_ref: "ch-9999", title: "5% cash back" }), testEnv());
     expect(r.outcome).toBe("skipped");
     expect(r.error).toMatch(/not found/);
     expect(adds.clicks).toEqual([]);
   });
 
   it("presses nothing for an offer that already shows as added", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+    const doc = loadFixture("engine-tiles", URLS.chase);
     const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', null);
-    const r = await addWithSpec(chase, doc, planned({ issuer_ref: "ch-1003", title: "10% cash back" }), testEnv());
+    const r = await addWithSpec(tiles, doc, planned({ issuer_ref: "ch-1003", title: "10% cash back" }), testEnv());
     expect(r.outcome).toBe("added");
     expect(adds.clicks).toEqual([]);
   });
 
   it("finds an offer by title, merchant and expiry when the plan has no issuer ref", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+    const doc = loadFixture("engine-tiles", URLS.chase);
     for (const t of Array.from(doc.querySelectorAll("[data-offer-id]"))) t.removeAttribute("data-offer-id");
     const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', (card, button) => {
       button.remove();
@@ -413,7 +486,7 @@ describe("add", () => {
       card.append(ok);
     });
     const r = await addWithSpec(
-      chase,
+      tiles,
       doc,
       planned({ title: "$10 cash back", merchant_name: "Sample Grocer", expires: "2027-01-15" }),
       testEnv(),
@@ -423,12 +496,12 @@ describe("add", () => {
   });
 
   it("presses nothing when two offers match the plan", async () => {
-    const doc = loadFixture("chase", URLS.chase);
+    const doc = loadFixture("engine-tiles", URLS.chase);
     for (const t of Array.from(doc.querySelectorAll("[data-offer-id]"))) t.removeAttribute("data-offer-id");
     const twin = doc.querySelector('[data-testid="commerce-tile"]')!;
     twin.parentElement!.append(twin.cloneNode(true));
     const adds = wireAdd(doc, '[data-testid="commerce-tile"]', '[data-testid="commerce-tile-button"]', null);
-    const r = await addWithSpec(chase, doc, planned({ title: "5% cash back" }), testEnv());
+    const r = await addWithSpec(tiles, doc, planned({ title: "5% cash back" }), testEnv());
     expect(r.outcome).toBe("skipped");
     expect(r.error).toMatch(/several/);
     expect(adds.clicks).toEqual([]);
