@@ -30,6 +30,9 @@ export interface ActivitySpec {
   /** How the page signs a purchase. A card's page usually shows a purchase
    *  as a plain amount and a payment or credit with a minus. */
   purchases: "positive" | "negative";
+  /** True when the page's title names the card ("Sapphire Reserve
+   *  (...0806) - chase.com"). It is tried before anything else. */
+  cardInTitle?: boolean;
   /** True when the page is one card's and names it somewhere the selectors
    *  may miss: the only masked four digits on it are then the card. */
   cardAnywhere?: boolean;
@@ -123,6 +126,11 @@ export function activityMatches(spec: ActivitySpec, url: URL): boolean {
 
 /** The card the page says it is showing, or null. */
 export function activityCard(spec: ActivitySpec, doc: Document): CardIdentity | null {
+  if (spec.cardInTitle) {
+    // The site's own name follows the card's: "... - chase.com".
+    const id = identify(doc.title.replace(/\s[-|\u2013]\s[^-|\u2013]*$/, ""));
+    if (id) return id;
+  }
   for (const fs of spec.selectors.cardLabel) {
     const at = fs.lastIndexOf("@");
     const sel = at >= 0 ? fs.slice(0, at).trim() : fs;

@@ -80,7 +80,7 @@ What is sent, and what is not:
 
 On a card's activity page the extension reads the posted transactions and sends them to the server, which matches them to offers and credits as it does a CSV import. Nothing is pressed. Pending rows are left out. The server recognises rows it already holds, so a page can be read any number of times, and after a CSV import of the same days.
 
-Only Chase has a reader (`src/activity/chase.ts`), and its selectors and page address are guesses until an outline of the live page has been seen. The extension's popup has **Copy page details** on any issuer page, including one no reader matches: open the card's activity page, press it, and the outline on the clipboard is what the reader is written from. It shows two transactions as the page words them.
+Only Chase has a reader (`src/activity/chase.ts`), written from an outline of the live page: a card's summary page, whose table of transactions it reads. It stays marked unverified until a reading has been checked against the page. The extension's popup has **Copy page details** on any issuer page, including one no reader matches: open the card's activity page, press it, and the outline on the clipboard is what the reader is written from. It shows two transactions as the page words them.
 
 ## Safety rules the code keeps
 

@@ -54,6 +54,9 @@ function deepText(el: Element, budget = { left: 600 }): string {
 
 function skip(el: Element): boolean {
   const tag = el.tagName.toLowerCase();
+  // The options of a closed drop-down say nothing about the page and fill
+  // the outline (Chase repeats sixteen categories in every row).
+  if (el.getAttribute("role") === "option" && el.getAttribute("data-visible") === "false") return true;
   return tag === "script" || tag === "style" || tag === "noscript" || tag === "template" || el.hasAttribute("data-cashbacks-panel");
 }
 

@@ -18,6 +18,16 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.34
+
+- **Chase transactions are read from the card's page.** The reader is
+  rewritten from an outline of the live page: open a Chase card's summary
+  page and the extension reads the transactions table and sends it. The
+  card comes from the page's title. Not yet confirmed in use: how a credit
+  or a payment is signed, and whether the date shown is the day of the
+  purchase or the day it posted.
+- The page outline leaves out the options of closed drop-downs.
+
 ## v2027.1.33
 
 - **The queue is soonest first.** It was ordered by dollars at risk per day
