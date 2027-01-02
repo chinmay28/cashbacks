@@ -187,6 +187,31 @@ export interface Advice {
   portal_link?: string;
 }
 
+/** One posted transaction read from an activity page. */
+export interface ReadTxn {
+  posted: string; // YYYY-MM-DD
+  /** Positive for a charge, negative for a credit. */
+  amount_cents: number;
+  description: string;
+  /** The page's own id for the row, when it shows one. */
+  ext_id?: string;
+}
+
+/** One reading of one card's activity page. Posted transactions only. */
+export interface Reading {
+  issuer: IssuerId;
+  card_last4: string;
+  card_label?: string;
+  adapter: string; // "chase-activity/1"
+  taken_at: string;
+  transactions: ReadTxn[];
+}
+
+export interface ReadingResult {
+  imported: { card: string; card_created: boolean; rows: number; inserted: number };
+  reconciled: { fees_read?: number; credits_read?: number } & Record<string, unknown>;
+}
+
 export interface ApiErrorBody {
   error: { code: string; message: string };
 }

@@ -4,7 +4,7 @@
 // hostname is sent, and only to the configured server.
 
 import { ISSUER_HOSTS } from "./adapters/registry";
-import { send, type LastCapture } from "./messages";
+import { send, type LastCapture, type TabReply, type TabRequest } from "./messages";
 import { formatCents } from "./parse/money";
 import { NO_EXPIRY, type Advice, type AdviceOption } from "./wire";
 
@@ -160,11 +160,41 @@ async function activeHost(): Promise<string | null> {
   }
 }
 
+/** On an issuer's site, offers to copy an outline of the page in view: the
+ *  way to describe a page no adapter reads yet. The text comes from the
+ *  tab's content script and goes to the clipboard, nowhere else. */
+async function offerOutline(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tools = document.getElementById("tools");
+  const note = document.getElementById("outline-note");
+  let onIssuer = false;
+  try {
+    onIssuer = !!tab?.url && ISSUER_HOSTS.includes(new URL(tab.url).hostname);
+  } catch {
+    // not a page with an address
+  }
+  if (!tools || !note || !onIssuer || tab?.id === undefined) return;
+  const tabId = tab.id;
+  tools.hidden = false;
+  document.getElementById("outline")?.addEventListener("click", async () => {
+    try {
+      const reply = (await chrome.tabs.sendMessage(tabId, { type: "outline" } satisfies TabRequest)) as TabReply | undefined;
+      if (!reply?.ok) throw new Error(reply?.error ?? "the page did not answer; reload it and try again");
+      await navigator.clipboard.writeText(reply.text);
+      note.textContent = `Copied (${reply.text.split("\n").length} lines). Read it before you paste it: it can show two offers or two transactions as the page words them. Nothing was sent.`;
+    } catch (e) {
+      note.textContent = `Not copied: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  });
+}
+
 async function main(): Promise<void> {
   document.getElementById("options")?.addEventListener("click", () => void chrome.runtime.openOptionsPage());
 
   const last = await send({ type: "lastCapture" });
   renderLast(lastEl, last.ok ? last.data : null);
+
+  await offerOutline();
 
   const host = await activeHost();
   if (!host) {

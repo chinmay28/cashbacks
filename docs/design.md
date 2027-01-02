@@ -284,7 +284,7 @@ The later phases added routes on the same rules. A list is always a JSON array, 
 | Dated items | `GET POST /dated`, `PUT DELETE /dated/{id}/done`, `DELETE /dated/{id}` |
 | Advice | `GET /advice`, `GET /plan`, `POST /purchases`, `DELETE /purchases/{id}`, `GET POST /places`, `DELETE /places/{id}`, `GET /places/{id}/advice` (what the phone app asks on reaching a saved place; it pushes nothing), `POST /location` |
 | Reference data | `GET POST /earn-rates`, `DELETE /earn-rates/{id}`, `PUT /earn-rates/{id}/state`, `GET /earn-states`, `GET PUT /point-values`, `DELETE /point-values/{program}`, `GET POST /deals`, `DELETE /deals/{id}`, `GET POST /layer-rules`, `DELETE /layer-rules/{id}`, `GET POST /catalog` |
-| Proof | `POST /transactions/import`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value`, `GET /years` |
+| Proof | `POST /transactions/import`, `POST /transactions/readings`, `GET /transactions`, `GET /feed`, `POST /feed/sync`, `PUT /feed/accounts/{id}`, `POST /reconcile`, `GET /expectations`, `POST /expectations/{id}/resolve`, `GET /value`, `GET /years` |
 | Settings | `GET PUT /settings` |
 
 ## Extension
@@ -464,6 +464,16 @@ type Expectation struct {
 - Marking an offer or a credit used raises an `Expectation`. Imported transactions are matched against open expectations (P2), and one that stays open past its window is flagged (P3).
 - Tables: `transactions`, `expectations`, `matches`. Importers: CSV, then a read-only feed.
 - Value captured per card per membership year against its fee is a query over matches (P4, P5).
+
+### Transactions read from a page
+
+The extension can read a card's posted transactions from the issuer's activity page and send them as a reading (`POST /transactions/readings`): the issuer, the card's last four digits, and each transaction's posted date, signed amount and description. It is a third way in, beside the CSV import and the read-only feed, and needs neither.
+
+- **Posted only.** A pending row can change or vanish, so the extension leaves it out, and a row whose date has no year with it.
+- **Recognised by day and amount, not by text.** A page is read again and again, it overlaps a CSV export of the same card, and the two may word a description differently. For each day and amount the server counts what the card already holds, from any source, and stores only the reading's rows beyond that count. Reading a page twice adds nothing; two equal purchases on one day stay two.
+- **A page shows a few months.** Older statements still come from a CSV export.
+- A reading is stored with the source `feed`: it is a feed the owner's browser carries.
+- If a page shows the day of the purchase where the file has the day it posted, a transaction read from both is stored twice. Where that is seen, the page's reader takes the posted date.
 
 ### The card's year
 

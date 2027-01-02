@@ -11,7 +11,8 @@
 //   - tiles carry no end date, so offers are read with none;
 //   - the add control inside a tile is an svg, hidden from assistive
 //     technology and drawn for everyone else. It is what a person presses,
-//     so it is what is pressed here;
+//     so it is what is pressed here. Pressing it adds the offer and opens
+//     the offer's own page, so the engine goes back to the hub after each;
 //   - "See more offers" leaves the hub for another view, so it is not
 //     pressed: the hub's own tiles are what is read.
 //
@@ -21,13 +22,23 @@ import { makeAdapter, type IssuerSpec } from "./engine";
 
 export const spec: IssuerSpec = {
   issuer: "chase",
-  version: 3,
+  version: 4,
   verified: false,
   hosts: ["secure.chase.com"],
   path: /merchantOffers|offer-?hub/i,
   pointsProgram: "Ultimate Rewards",
   expiry: "optional",
   cardAnywhere: true,
+  // The hub shows an offer in a carousel and again under "All offers".
+  repeats: true,
+  // Seen in use (January 2027): pressing the icon adds the offer and opens
+  // the offer's own page. The words looked for there are guesses; the tile's
+  // label, "... Add Offer" before, is the other sign.
+  adding: {
+    opensDetail: true,
+    addedText: /\b(?:offer (?:added|activated)|added to (?:your )?card|successfully added)\b/i,
+    offeredLabel: /\bAdd Offer\b/i,
+  },
   selectors: {
     offerCard: ['[data-testid="commerce-tile"]', '[data-cy="commerce-tile"]'],
     merchant: [".mds-body-small-heavier", '[class*="titleTag"]', "img[alt]@alt"],

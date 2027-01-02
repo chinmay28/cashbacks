@@ -28,6 +28,8 @@ const tiles: IssuerSpec = {
   ...chase,
   expiry: "required",
   cardAnywhere: false,
+  repeats: false,
+  adding: undefined,
   selectors: {
     offerCard: ['[data-testid="commerce-tile"]'],
     merchant: ['[data-testid="tile-merchant"]'],
@@ -292,6 +294,54 @@ describe("chase read", () => {
     const r = await addWithSpec(chase, doc, planned({ title: "5% cash back", merchant_name: "Placeholder Cafe", expires: NO_EXPIRY }), testEnv());
     expect(r.outcome).toBe("added");
     expect(adds.clicks).toHaveLength(1);
+  });
+
+  it("goes back to the hub when the press opens the offer's own page, and adds the next", async () => {
+    const doc = loadFixture("chase", URLS.chase);
+    const hub = Array.from(doc.body.children);
+    let href: string = URLS.chase;
+    let backs = 0;
+    // The site: a press opens the offer's page in place of the hub; going
+    // back puts the hub there again, with the tile no longer offering.
+    for (const icon of Array.from(doc.querySelectorAll('[data-testid="commerce-tile-button"]'))) {
+      icon.addEventListener("click", () => {
+        const tile = icon.closest('[data-testid="commerce-tile"]')!;
+        for (const t of Array.from(doc.querySelectorAll(`[id="${tile.id}"]`))) {
+          t.setAttribute("aria-label", t.getAttribute("aria-label")!.replace("Add Offer", "Success Added"));
+        }
+        doc.body.replaceChildren(doc.createElement("h1"));
+        href = URLS.chase.replace("offer-hub", "offer-activated");
+      });
+    }
+    const env = testEnv({
+      href: () => href,
+      back: () => {
+        backs++;
+        href = URLS.chase;
+        doc.body.replaceChildren(...hub);
+      },
+    });
+    // "Example Store" is in the carousel and in the full list: one offer.
+    const first = await addWithSpec(chase, doc, planned({ title: "10% back", merchant_name: "Example Store", expires: NO_EXPIRY }), env);
+    const second = await addWithSpec(chase, doc, planned({ title: "5% cash back", merchant_name: "Placeholder Cafe", expires: NO_EXPIRY }), env);
+    expect([first.outcome, second.outcome]).toEqual(["added", "added"]);
+    expect(backs).toBe(2);
+    expect(doc.querySelectorAll('[data-testid="commerce-tile"]')).toHaveLength(4);
+  });
+
+  it("takes the offer's own page at its word", async () => {
+    const doc = loadFixture("chase", URLS.chase);
+    const hub = Array.from(doc.body.children);
+    let href: string = URLS.chase;
+    doc.querySelectorAll('[data-testid="commerce-tile-button"]')[2]!.addEventListener("click", () => {
+      const said = doc.createElement("p");
+      said.textContent = "Offer added to your card";
+      doc.body.replaceChildren(said);
+      href += "/detail";
+    });
+    const env = testEnv({ href: () => href, back: () => { href = URLS.chase; doc.body.replaceChildren(...hub); } });
+    const r = await addWithSpec(chase, doc, planned({ title: "5% cash back", merchant_name: "Placeholder Cafe", expires: NO_EXPIRY }), env);
+    expect(r.outcome).toBe("added");
   });
 
   it("says why a reading was partial", async () => {

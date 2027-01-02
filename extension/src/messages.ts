@@ -2,11 +2,12 @@
 // The background worker is the only part that talks to the server.
 
 import type { CardHint } from "./adapter";
-import type { AddReport, Advice, Capture, IssuerId, Result, Summary, SweepCard } from "./wire";
+import type { AddReport, Advice, Capture, IssuerId, Reading, ReadingResult, Result, Summary, SweepCard } from "./wire";
 
 export type Request =
   | { type: "begin"; issuer: IssuerId; manual: boolean }
   | { type: "capture"; capture: Capture }
+  | { type: "reading"; reading: Reading }
   | { type: "report"; reports: AddReport[] }
   | { type: "advice"; domain: string }
   | { type: "test" }
@@ -42,6 +43,7 @@ export interface LastCapture {
 export interface ReplyData {
   begin: BeginReply;
   capture: Result;
+  reading: ReadingResult;
   report: null;
   advice: Advice;
   test: Summary;
@@ -56,6 +58,10 @@ export interface Config {
   /** Card digits for issuers whose page does not show them. */
   hints: Partial<Record<IssuerId, CardHint>>;
 }
+
+/** What a page of the extension asks the content script of a tab. */
+export type TabRequest = { type: "outline" };
+export type TabReply = { ok: true; text: string } | { ok: false; error: string };
 
 /** Sends a request to the background worker. Never rejects. */
 export async function send<K extends Request["type"]>(
