@@ -37,7 +37,19 @@ type Filter struct {
 	Held bool
 	// Text matches the merchant name and the title.
 	Text string
+	// Archived says what to do with offers the owner put away. The zero
+	// value leaves them out.
+	Archived ArchiveFilter
 }
+
+// ArchiveFilter chooses between offers in view and offers put away.
+type ArchiveFilter string
+
+const (
+	ArchivedHidden ArchiveFilter = ""     // only offers in view
+	ArchivedOnly   ArchiveFilter = "only" // only offers put away
+	ArchivedAny    ArchiveFilter = "any"  // both
+)
 
 // Manual is an offer the owner types in, for an issuer with no adapter.
 type Manual struct {
@@ -62,6 +74,9 @@ type Service interface {
 	// Star marks one offer as wanted, or clears the mark, whatever its
 	// merchant.
 	Star(ctx context.Context, id ID, on bool) error
+	// Archive puts an offer away, or brings it back, together with the
+	// same offer on the owner's other cards.
+	Archive(ctx context.Context, id ID, on bool) error
 	// Pick chooses the card for a held offer. id names the offer on the
 	// card the owner picked. That offer is released for adding. Its copies
 	// on the issuer's other cards stay held until a capture shows them

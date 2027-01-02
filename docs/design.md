@@ -266,6 +266,7 @@ Everything is JSON under `/api/v1`, with a bearer token on every request. The se
 | `POST /offers` | Dashboard | A manual offer (O5) |
 | `POST /offers/{id}/used`, `DELETE /offers/{id}/used` | Dashboard | Mark used, and take the mark back (O8) |
 | `PUT /offers/{id}/star`, `DELETE /offers/{id}/star` | Dashboard | Star an offer, and clear the star |
+| `PUT /offers/{id}/archive`, `DELETE /offers/{id}/archive` | Dashboard | Put an offer away, with its copies on other cards, and bring it back. `GET /offers?archived=1` lists what was put away |
 | `POST /offers/{id}/pick` | Dashboard | Pick the card for a held offer (O4) |
 | `GET /cards`, `PATCH /cards/{id}` | Dashboard | List cards; rename; set product, open date, fee and owner |
 | `GET /products` | Dashboard | The standard products and the day they were last checked |

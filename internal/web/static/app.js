@@ -243,7 +243,7 @@ async function queueView() {
 
 // ---------- Offers ----------
 
-const offerFilter = { q: "", status: "available,added", card: "", wanted: false, held: false };
+const offerFilter = { q: "", status: "available,added", card: "", wanted: false, held: false, archived: false };
 
 function rewardText(r) {
   switch (r.kind) {
@@ -262,6 +262,7 @@ async function offersView() {
   if (offerFilter.card) params.set("card", offerFilter.card);
   if (offerFilter.wanted) params.set("wanted", "1");
   if (offerFilter.held) params.set("held", "1");
+  if (offerFilter.archived) params.set("archived", "1");
   const [offers, cards] = await Promise.all([get("/offers?" + params), get("/cards")]);
   const cardOf = byId(cards);
   const set = (key, value) => { offerFilter[key] = value; render(); };
@@ -276,7 +277,8 @@ async function offersView() {
       h("option", { value: "" }, "All cards"), cards.map((c) => h("option", { value: c.id, selected: c.id === offerFilter.card }, cardName(c)))),
     h("div", { class: "checks" },
       h("label", {}, h("input", { type: "checkbox", checked: offerFilter.wanted, onchange: (e) => set("wanted", e.target.checked) }), " Starred or watched"),
-      h("label", {}, h("input", { type: "checkbox", checked: offerFilter.held, onchange: (e) => set("held", e.target.checked) }), " Waiting for a pick")));
+      h("label", {}, h("input", { type: "checkbox", checked: offerFilter.held, onchange: (e) => set("held", e.target.checked) }), " Waiting for a pick"),
+      h("label", {}, h("input", { type: "checkbox", checked: offerFilter.archived, onchange: (e) => set("archived", e.target.checked) }), " Archived")));
 
   const list = offers.map((o) => {
     const live = o.status === "available" || o.status === "added";
@@ -287,6 +289,9 @@ async function offersView() {
       actions.push(button("Add it to this card", () => act(() => api("POST", `/offers/${o.id}/pick`), "Picked; the extension adds it on its next read")));
     }
     actions.push(button("History", () => showHistory(o), "btn--quiet"));
+    actions.push(o.archived
+      ? button("Bring back", () => act(() => api("DELETE", `/offers/${o.id}/archive`), "Back in your offers"))
+      : button("Archive", () => act(() => api("PUT", `/offers/${o.id}/archive`), "Archived. Tick Archived above to find it again"), "btn--quiet"));
     return h("article", { class: "card" },
       h("div", { class: "row" },
         h("div", { class: "grow stack" },
@@ -320,7 +325,7 @@ async function offersView() {
     ], (v) => api("POST", "/offers", { card: v.card, merchant_name: v.merchant_name, title: v.title, expires: v.expires, added: v.added,
       reward: { kind: v.kind, amount_cents: v.amount, rate_bp: v.rate, points: v.points, program: v.program, min_spend_cents: v.min_spend, max_reward_cents: v.max_reward } }), "Add");
   } }, "+");
-  return [h("h1", {}, "Offers"), filters, offers.length ? list : empty("No offers match."), add];
+  return [h("h1", {}, "Offers"), filters, offers.length ? list : empty(offerFilter.archived ? "Nothing is archived." : "No offers match."), add];
 }
 
 async function showHistory(o) {

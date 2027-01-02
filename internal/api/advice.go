@@ -99,7 +99,7 @@ func (a *api) advise(r *http.Request, m *merchant.Merchant, category string, amo
 	if m == nil {
 		return out, nil
 	}
-	offers, err := a.Offers.List(r.Context(), offer.Filter{Merchant: m.ID,
+	offers, err := a.Offers.List(r.Context(), offer.Filter{Merchant: m.ID, Archived: offer.ArchivedAny,
 		Statuses: []offer.Status{offer.StatusAvailable, offer.StatusAdded}})
 	if err != nil {
 		return out, err

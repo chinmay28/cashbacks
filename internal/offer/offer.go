@@ -76,6 +76,10 @@ type Offer struct {
 	// Starred is true when the owner marked this one offer as wanted. An
 	// offer is also wanted when its merchant is on the watchlist.
 	Starred bool `json:"starred"`
+	// Archived is true when the owner put the offer away. It is then left
+	// out of the offers list, the queue and the alerts, and nothing else
+	// about it changes: it is still read, and still counts in card advice.
+	Archived bool `json:"archived"`
 	// Picked is true on the copy of a held offer that the owner chose.
 	Picked bool   `json:"picked"`
 	Source Source `json:"source"`

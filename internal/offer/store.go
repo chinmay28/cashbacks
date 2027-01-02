@@ -70,6 +70,7 @@ func fromRow(r sqlite.Row) Offer {
 		Status:    Status(r.Str("status")),
 		Hold:      Hold(r.Str("hold")),
 		Starred:   r.Bool("starred"),
+		Archived:  r.Bool("archived"),
 		Picked:    r.Bool("picked"),
 		Source:    Source(r.Str("source")),
 		FirstSeen: r.Time("first_seen_at"),
@@ -118,6 +119,14 @@ func insert(tx sqlite.Storage, o Offer, ev Event, captureID string) error {
 		int64(o.Reward.MinSpend), int64(o.Reward.MaxReward), o.Reward.MaxPoints,
 		o.Expires.String(), string(o.Status), sqlite.Bool(o.Starred), string(o.Source),
 		sqlite.Time(o.FirstSeen), sqlite.Time(o.LastSeen), sqlite.Time(o.AddedAt))
+	if err != nil {
+		return err
+	}
+	// The same offer turning up on another card is the offer the owner
+	// already put away.
+	err = tx.Exec(`UPDATE offers SET archived = 1 WHERE id = ? AND EXISTS
+		(SELECT 1 FROM offers x WHERE x.group_key = ? AND x.id <> ? AND x.archived = 1)`,
+		string(o.ID), o.GroupKey, string(o.ID))
 	if err != nil {
 		return err
 	}
