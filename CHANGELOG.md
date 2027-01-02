@@ -18,6 +18,16 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.35
+
+- **Archive an offer you do not want to see.** Each offer has an Archive
+  button. An archived offer leaves the offers list, the queue and the
+  alerts; the same offer on your other cards goes with it, and it stays
+  archived when the page is read again. Tick **Archived** above the list
+  to see what you put away, and **Bring back** to return it.
+- Archiving changes nothing else: the offer is still read, still added
+  where adding is on, and still counts in card advice.
+
 ## v2027.1.34
 
 - **Chase transactions are read from the card's page.** The reader is

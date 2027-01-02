@@ -52,7 +52,7 @@ func (s QueueSource) Items(_ context.Context, today date.Date) ([]queue.Item, er
 		JOIN merchants m ON m.id = o.merchant_id
 		JOIN cards c ON c.id = o.card_id
 		JOIN issuers i ON i.id = c.issuer_id
-		WHERE o.status IN ('available', 'added') AND o.expires_on >= ?
+		WHERE o.status IN ('available', 'added') AND o.expires_on >= ? AND o.archived = 0
 		  AND (c.closed_on IS NULL OR c.closed_on > ?)
 		ORDER BY o.id`, today.String(), today.String())
 	if err != nil {
@@ -125,7 +125,8 @@ func (s QueueSource) Outside(today date.Date, days int) (count int, total money.
 		return 0, 0, err
 	}
 	rows, err := s.DB.Query(`SELECT o.* FROM offers o JOIN merchants m ON m.id = o.merchant_id
-		WHERE o.status = 'added' AND o.starred = 0 AND m.watch = 0 AND o.expires_on >= ? AND o.expires_on <= ?`,
+		WHERE o.status = 'added' AND o.starred = 0 AND o.archived = 0 AND m.watch = 0
+		  AND o.expires_on >= ? AND o.expires_on <= ?`,
 		today.String(), today.AddDays(days).String())
 	for _, o := range fromRows(rows) {
 		count++

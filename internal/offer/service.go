@@ -48,6 +48,12 @@ func (s *Store) List(_ context.Context, f Filter) ([]Offer, error) {
 	if f.Held {
 		q += ` AND o.hold <> 'none'`
 	}
+	switch f.Archived {
+	case ArchivedHidden:
+		q += ` AND o.archived = 0`
+	case ArchivedOnly:
+		q += ` AND o.archived = 1`
+	}
 	if t := strings.TrimSpace(f.Text); t != "" {
 		like := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(t) + "%"
 		q += ` AND (o.merchant_name LIKE ? ESCAPE '\' OR o.title LIKE ? ESCAPE '\' OR m.name LIKE ? ESCAPE '\')`
@@ -173,6 +179,16 @@ func (s *Store) Star(_ context.Context, id ID, on bool) error {
 		return err
 	}
 	return s.db.Exec(`UPDATE offers SET starred = ? WHERE id = ?`, sqlite.Bool(on), string(id))
+}
+
+// Archive puts an offer away, or brings it back. The same offer on the
+// owner's other cards goes with it, so that it is put away once.
+func (s *Store) Archive(_ context.Context, id ID, on bool) error {
+	o, err := s.Get(id)
+	if err != nil {
+		return err
+	}
+	return s.db.Exec(`UPDATE offers SET archived = ? WHERE id = ? OR group_key = ?`, sqlite.Bool(on), string(id), o.GroupKey)
 }
 
 // Pick chooses the card for a held offer. See Service.

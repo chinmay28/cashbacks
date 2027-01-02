@@ -86,7 +86,7 @@ func (r *rig) list(f Filter) []Offer {
 // only returns the single offer at a merchant on the card ending last4.
 func (r *rig) only(last4, merchantName string) Offer {
 	r.t.Helper()
-	for _, o := range r.list(Filter{}) {
+	for _, o := range r.list(Filter{Archived: ArchivedAny}) {
 		c, _ := r.cards.Card(o.Card)
 		if c.Last4 == last4 && o.MerchantName == merchantName {
 			return o
@@ -858,5 +858,54 @@ func TestNoExpiry(t *testing.T) {
 	}
 	if res := r.capture("1234", sg("Another", SeenAvailable)); res.Gone != 1 {
 		t.Errorf("capture without it = %+v, want one gone", res)
+	}
+}
+
+// An archived offer leaves the list and the queue, stays archived through
+// later readings, takes its copies on other cards with it, and comes back.
+func TestArchive(t *testing.T) {
+	r := newRig(t)
+	r.capture("1234", sg("Put Away", SeenAdded), sg("Kept", SeenAdded))
+	put, kept := r.only("1234", "Put Away"), r.only("1234", "Kept")
+	r.s.Star(ctx, put.ID, true)
+	r.s.Star(ctx, kept.ID, true)
+	today := date.New(2027, 1, 10)
+
+	if err := r.s.Archive(ctx, put.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.list(Filter{}); len(got) != 1 || got[0].ID != kept.ID {
+		t.Fatalf("list = %+v; want only the offer in view", got)
+	}
+	if got := r.list(Filter{Archived: ArchivedOnly}); len(got) != 1 || got[0].ID != put.ID || !got[0].Archived {
+		t.Fatalf("archived = %+v; want the one put away", got)
+	}
+	if got := r.list(Filter{Archived: ArchivedAny}); len(got) != 2 {
+		t.Fatalf("any = %d offers, want both", len(got))
+	}
+	items, err := QueueSource{DB: r.db}.Items(ctx, today)
+	if err != nil || len(items) != 1 || items[0].Ref != "offer:"+string(kept.ID) {
+		t.Fatalf("queue = %+v, %v; want only the offer in view", items, err)
+	}
+
+	// Read again, and seen on a second card: still put away, on both.
+	r.capture("1234", sg("Put Away", SeenAdded), sg("Kept", SeenAdded))
+	r.capture("5678", sg("Put Away", SeenAvailable))
+	if got := r.list(Filter{Archived: ArchivedOnly}); len(got) != 2 {
+		t.Fatalf("after more readings %d offers are archived, want the offer on both cards", len(got))
+	}
+
+	// Brought back from either copy, both return.
+	if err := r.s.Archive(ctx, r.only("5678", "Put Away").ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.list(Filter{Archived: ArchivedOnly}); len(got) != 0 {
+		t.Fatalf("%d offers still archived after bringing it back", len(got))
+	}
+	if items, _ := (QueueSource{DB: r.db}).Items(ctx, today); len(items) != 2 {
+		t.Fatalf("queue has %d items after bringing it back, want 2", len(items))
+	}
+	if err := r.s.Archive(ctx, "no-such-offer", true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("archiving an unknown offer: %v", err)
 	}
 }

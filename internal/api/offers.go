@@ -123,6 +123,12 @@ func (a *api) offerRoutes() {
 		q := r.URL.Query()
 		f := offer.Filter{Card: card.ID(q.Get("card")), Merchant: merchant.ID(q.Get("merchant")),
 			Category: q.Get("category"), Wanted: q.Get("wanted") == "1", Held: q.Get("held") == "1", Text: q.Get("q")}
+		switch q.Get("archived") {
+		case "1", "only":
+			f.Archived = offer.ArchivedOnly
+		case "any":
+			f.Archived = offer.ArchivedAny
+		}
 		for _, s := range strings.Split(q.Get("status"), ",") {
 			if s = strings.TrimSpace(s); s != "" {
 				f.Statuses = append(f.Statuses, offer.Status(s))
@@ -160,6 +166,12 @@ func (a *api) offerRoutes() {
 	})
 	a.handle("DELETE /offers/{id}/star", func(r *http.Request) (any, error) {
 		return nil, a.Offers.Star(r.Context(), id(r), false)
+	})
+	a.handle("PUT /offers/{id}/archive", func(r *http.Request) (any, error) {
+		return nil, a.Offers.Archive(r.Context(), id(r), true)
+	})
+	a.handle("DELETE /offers/{id}/archive", func(r *http.Request) (any, error) {
+		return nil, a.Offers.Archive(r.Context(), id(r), false)
 	})
 	a.handle("POST /offers/{id}/pick", func(r *http.Request) (any, error) {
 		return nil, a.Offers.Pick(r.Context(), id(r))
