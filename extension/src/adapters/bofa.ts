@@ -13,6 +13,9 @@ export const spec: IssuerSpec = {
   version: 1,
   verified: false,
   hosts: ["secure.bankofamerica.com"],
+  // BankAmeriDeals open in a tab of their own, on a site that serves only
+  // the deals (seen January 2027).
+  offersHosts: ["deals.merchant-rewards.com"],
   path: /customer-deals|bankamerideals|\/deals(?:[/?#]|$)/i,
   pointsProgram: "",
   selectors: {

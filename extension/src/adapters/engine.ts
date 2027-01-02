@@ -34,6 +34,9 @@ export interface IssuerSpec {
   verified: boolean;
   /** Exact hostnames of the issuer's signed-in site. */
   hosts: string[];
+  /** Exact hostnames that serve nothing but the offers, so that every page
+   *  on them matches whatever its path. */
+  offersHosts?: string[];
   /** Tested against pathname + search + hash. */
   path: RegExp;
   /** Points currency when an offer says only "points". */
@@ -189,6 +192,7 @@ function safeClick(doc: Document, el: Element): boolean {
 
 export function specMatches(spec: IssuerSpec, url: URL): boolean {
   if (url.protocol !== "https:") return false;
+  if (spec.offersHosts?.includes(url.hostname)) return true;
   if (!spec.hosts.includes(url.hostname)) return false;
   return spec.path.test(url.pathname + url.search + url.hash);
 }
