@@ -30,6 +30,20 @@ func (a *api) proofRoutes() {
 		rep, err := a.Reconcile.Reconcile()
 		return map[string]any{"imported": res, "reconciled": rep}, err
 	})
+	// POST /transactions/readings takes the posted transactions the
+	// extension read from one card's activity page.
+	a.handle("POST /transactions/readings", func(r *http.Request) (any, error) {
+		rd, err := decode[reconcile.Reading](r)
+		if err != nil {
+			return nil, err
+		}
+		res, err := a.Reconcile.ImportReading(rd)
+		if err != nil {
+			return nil, err
+		}
+		rep, err := a.Reconcile.Reconcile()
+		return map[string]any{"imported": res, "reconciled": rep}, err
+	})
 	a.handle("GET /transactions", func(r *http.Request) (any, error) {
 		limit, err := queryInt(r, "limit", 200)
 		if err != nil {

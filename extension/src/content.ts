@@ -7,7 +7,11 @@
 
 import type { IssuerAdapter } from "./adapter";
 import { findAdapter } from "./adapters/registry";
-import { send } from "./messages";
+import { PageNotRecognisedError } from "./adapter";
+import { activityCard, readActivity, type ActivityRead, type ActivitySpec } from "./activity/engine";
+import { findActivity } from "./activity/registry";
+import { send, type TabReply, type TabRequest } from "./messages";
+import { outline } from "./outline";
 import { createPanel } from "./panel";
 import { PageRunner, type PanelState, type Transport } from "./runner";
 
@@ -50,7 +54,7 @@ function keyOf(a: IssuerAdapter): string {
   return `${a.issuer}|${card}`;
 }
 
-function idle(a: IssuerAdapter, phase: PanelState["phase"], message: string): void {
+function idle(a: { issuer: string; verified: boolean }, phase: PanelState["phase"], message: string): void {
   panel.show({ phase, issuer: a.issuer, verified: a.verified, message, held: [], sweep: [], canResend: false });
 }
 
@@ -58,6 +62,8 @@ async function tick(manual: boolean): Promise<void> {
   if (busy) return;
   const adapter = currentAdapter();
   if (!adapter) {
+    const activity = currentActivity();
+    if (activity) return tickActivity(activity, manual);
     if (doneKey !== null) panel.hide();
     doneKey = null;
     runner = null;
@@ -99,22 +105,120 @@ async function tick(manual: boolean): Promise<void> {
   }
 }
 
+/** An outline of the page in view: the offers adapter's, the activity
+ *  reader's, or, on a page neither reads, one with no selectors at all. */
+function outlineNow(): string {
+  const adapter = currentAdapter();
+  if (adapter?.outline) return adapter.outline(document);
+  const activity = currentActivity();
+  if (activity) {
+    return outline(document, {
+      issuer: `${activity.issuer}-activity`,
+      version: activity.version,
+      selectors: activity.selectors,
+      look: ["transactions"],
+    });
+  }
+  return outline(document, { issuer: "none", version: 0, selectors: {}, look: ["offers", "transactions"] });
+}
+
 // Puts the page's outline on the clipboard, and says so. The press is the
 // owner's, which is what lets a page write to the clipboard.
 async function copyOutline(): Promise<void> {
-  const adapter = currentAdapter();
-  if (!adapter?.outline) return;
+  const shown = currentAdapter() ?? currentActivity();
+  if (!shown) return;
   let message: string;
   try {
-    const text = adapter.outline(document);
+    const text = outlineNow();
     await navigator.clipboard.writeText(text);
     message = `Page details copied (${text.split("\n").length} lines). Paste them where the adapter is being fixed. Nothing was sent.`;
   } catch (e) {
     message = `The page details could not be copied: ${e instanceof Error ? e.message : String(e)}`;
   }
   // Shown as its own state, so that a reading's result is not relabelled.
-  idle(adapter, "paused", message);
+  idle(shown, "paused", message);
 }
+
+// ---- activity pages: posted transactions ----
+
+function currentActivity(): ActivitySpec | null {
+  try {
+    return findActivity(new URL(location.href));
+  } catch {
+    return null;
+  }
+}
+
+/** Changes when the page shows another card or more rows, so that a list
+ *  that is still loading is read again once it has grown. */
+function activityKey(spec: ActivitySpec): string {
+  let card = "";
+  let count = 0;
+  try {
+    card = activityCard(spec, document)?.last4 ?? "";
+    for (const sel of spec.selectors.row) {
+      count = document.querySelectorAll(sel).length;
+      if (count > 0) break;
+    }
+  } catch {
+    // a page that cannot be keyed is read once
+  }
+  return `activity|${spec.issuer}|${card}|${count}`;
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+async function tickActivity(spec: ActivitySpec, manual: boolean): Promise<void> {
+  if (!manual && doneKey === activityKey(spec)) return;
+  busy = true;
+  try {
+    const begin = await send({ type: "begin", issuer: spec.issuer, manual });
+    if (!begin.ok) return idle(spec, "error", begin.error);
+    if (!begin.data.configured) {
+      return idle(spec, "setup", "Set the server address and token in the extension's options, then reload this page.");
+    }
+    if (!begin.data.allowed) return idle(spec, "paused", "This tab started several readings in a row, so reading is paused.");
+
+    idle(spec, "reading", "");
+    let read: ActivityRead;
+    try {
+      read = readActivity(spec, document, { now: () => new Date() }, begin.data.hint);
+    } catch (e) {
+      const known = e instanceof PageNotRecognisedError;
+      return idle(spec, known ? "unrecognised" : "error", e instanceof Error ? e.message : String(e));
+    }
+    const sent = await send({ type: "reading", reading: read.reading });
+    if (!sent.ok) return idle(spec, "error", sent.error);
+
+    const { inserted } = sent.data.imported;
+    const left = [read.pending && `${read.pending} pending`, read.unread && `${read.unread} not readable`].filter(Boolean);
+    idle(
+      spec,
+      "done",
+      `Read ${plural(read.reading.transactions.length, "posted transaction")} for card ••${read.reading.card_last4}` +
+        (left.length ? ` (left out: ${left.join(", ")})` : "") +
+        `. Server: ${inserted} new.`,
+    );
+  } catch (e) {
+    idle(spec, "error", e instanceof Error ? e.message : String(e));
+  } finally {
+    const now = currentActivity();
+    doneKey = now ? activityKey(now) : null;
+    busy = false;
+  }
+}
+
+// The extension's own popup may ask for the outline of the tab in view, so
+// that a page no adapter reads yet can still be described.
+chrome.runtime.onMessage.addListener((req: TabRequest, sender, respond: (r: TabReply) => void) => {
+  if (sender.id !== chrome.runtime.id || sender.tab || req?.type !== "outline") return false;
+  try {
+    respond({ ok: true, text: outlineNow() });
+  } catch (e) {
+    respond({ ok: false, error: e instanceof Error ? e.message : String(e) });
+  }
+  return false;
+});
 
 panel.onAction((a) => {
   if (busy) return;

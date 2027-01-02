@@ -28,6 +28,8 @@ export function testEnv(over: Partial<EngineEnv> = {}): EngineEnv {
     maxRounds: 30,
     confirmTimeoutMs: 120,
     pollMs: 5,
+    href: (doc) => doc.URL,
+    back: () => {},
     ...over,
   };
 }

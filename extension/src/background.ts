@@ -96,6 +96,8 @@ async function handle(req: Request, sender: chrome.runtime.MessageSender): Promi
         throw e;
       }
     }
+    case "reading":
+      return (await client()).postReading(req.reading);
     case "report":
       await (await client()).postReports(req.reports);
       await countReports(req.reports);

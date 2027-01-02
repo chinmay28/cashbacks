@@ -68,6 +68,21 @@ export interface IssuerSpec {
    *  may miss: the only masked four digits outside the offers are then the
    *  card. False for a page that lists several accounts in its menus. */
   cardAnywhere?: boolean;
+  /** What adding does on this page besides adding. Left out: it stays put.
+   *   - `opensDetail`: the press adds the offer and opens the offer's own
+   *     page. The engine then goes back to the list, so that the next offer
+   *     can be added, as a person would with the back button.
+   *   - `addedText`: words on that page that say the offer is now on the
+   *     card.
+   *   - `offeredLabel`: what an offer's aria-label holds while it can still
+   *     be added. An offer that had it before the press and has lost it
+   *     after is taken as added. */
+  adding?: { opensDetail?: boolean; addedText?: RegExp; offeredLabel?: RegExp };
+  /** True when the page lists one offer in more than one place (a carousel
+   *  and the full list). Two elements that match a planned offer are then
+   *  the same offer, and the first is pressed; elsewhere two matches are a
+   *  reason to press nothing. */
+  repeats?: boolean;
   /** True while it is not known that one reading shows every offer of the
    *  card (a second view may hold the added ones). Every capture is then
    *  sent as incomplete, so that the server marks nothing gone. */
@@ -94,6 +109,10 @@ export interface EngineEnv {
   /** How long `add` waits for the page to show the offer as added. */
   confirmTimeoutMs: number;
   pollMs: number;
+  /** The page's address, to notice that a press led somewhere else. */
+  href(doc: Document): string;
+  /** Goes back one page, as the browser's back button does. */
+  back(doc: Document): void;
 }
 
 export const defaultEnv: EngineEnv = {
@@ -105,6 +124,8 @@ export const defaultEnv: EngineEnv = {
   maxRounds: 80,
   confirmTimeoutMs: 10_000,
   pollMs: 250,
+  href: (doc) => doc.defaultView?.location.href ?? doc.URL,
+  back: (doc) => doc.defaultView?.history.back(),
 };
 
 // ---------- small DOM helpers ----------
@@ -250,6 +271,12 @@ const MASKED_CARD = /(?:\.{3}|\u2026|[\u2022\u25cf*]{2,})\s?\d{4}(?!\d)/;
  *  different cards on the page are a reason to say nothing, since offers put
  *  on the wrong card are worse than offers not read. */
 export function soleCardOnPage(spec: IssuerSpec, doc: Document): CardIdentity | null {
+  return soleMaskedCard(doc, spec.selectors.offerCard);
+}
+
+/** The only masked four digits on the page, outside the elements that
+ *  `within` selects (offers, or transactions), or null. */
+export function soleMaskedCard(doc: Document, within: readonly string[]): CardIdentity | null {
   if (!doc.body) return null;
   const found = new Map<string, CardIdentity>();
   const texts = doc.createTreeWalker(doc.body, 4 /* NodeFilter.SHOW_TEXT */);
@@ -258,7 +285,7 @@ export function soleCardOnPage(spec: IssuerSpec, doc: Document): CardIdentity | 
     if (own.length > 80 || !MASKED_CARD.test(own)) continue;
     const el = n.parentElement;
     if (!el || isHidden(el) || el.closest("script, style, noscript, template, [data-cashbacks-panel]")) continue;
-    if (spec.selectors.offerCard.some((sel) => closestSel(el, sel))) continue;
+    if (within.some((sel) => closestSel(el, sel))) continue;
     const id = identify(own);
     if (!id) continue;
     // "Sapphire Reserve" and "...0806" are often two elements side by side.
@@ -587,7 +614,7 @@ export async function addWithSpec(
 
   const found = locate(spec, doc, planned, ref);
   if (found.length === 0) return report("skipped", "the offer was not found on the page; nothing was pressed");
-  if (found.length > 1) return report("skipped", "several offers on the page match; nothing was pressed");
+  if (found.length > 1 && !spec.repeats) return report("skipped", "several offers on the page match; nothing was pressed");
   const card = found[0]!;
 
   if (isAdded(spec, card)) return report("added"); // already on the card; nothing to press
@@ -599,16 +626,41 @@ export async function addWithSpec(
   }
   if (!button) return report("skipped", "the offer has no add control; nothing was pressed");
 
+  const offered = spec.adding?.offeredLabel;
+  const label = (el: Element) => el.getAttribute("aria-label") ?? "";
+  const wasOffered = offered !== undefined && offered.test(label(card));
+  const listHref = env.href(doc);
+
   // The one click.
   if (!safeClick(doc, button)) return report("skipped", "the add control is not safe to press; nothing was pressed");
 
-  const deadline = env.now().getTime() + env.confirmTimeoutMs;
+  let deadline = env.now().getTime() + env.confirmTimeoutMs;
   let absent = 0;
   let checkedAddedTab = false;
+  let wentBack = false;
+  let saidAdded = false;
   for (;;) {
     await env.sleep(env.pollMs);
+
+    // The press opened the offer's own page: note what it says, then go
+    // back to the list, once, and give the list time to return.
+    if (spec.adding?.opensDetail && !wentBack && env.href(doc) !== listHref) {
+      await env.sleep(env.settleMs);
+      const said = spec.adding.addedText;
+      saidAdded = said !== undefined && said.test(doc.body?.textContent ?? "");
+      wentBack = true;
+      env.back(doc);
+      await env.sleep(env.settleMs);
+      await waitForOffers(spec, doc, env);
+      if (saidAdded) return report("added");
+      deadline = env.now().getTime() + env.confirmTimeoutMs;
+      absent = 0;
+      continue;
+    }
+
     const now = locate(spec, doc, planned, ref);
     if (now.some((el) => isAdded(spec, el))) return report("added");
+    if (wasOffered && now.length > 0 && now.every((el) => label(el) !== "" && !offered.test(label(el)))) return report("added");
     absent = now.length === 0 ? absent + 1 : 0;
     const timedOut = env.now().getTime() >= deadline;
     // Where added offers live behind another tab, an offer that left the

@@ -1,7 +1,7 @@
 // The HTTP client for the cashbacks server. It is used only by the background
 // worker, and it sends requests to the configured server and nowhere else.
 
-import type { AddReport, Advice, ApiErrorBody, Capture, Result, Summary } from "./wire";
+import type { AddReport, Advice, ApiErrorBody, Capture, Reading, ReadingResult, Result, Summary } from "./wire";
 
 export class ApiError extends Error {
   constructor(
@@ -81,6 +81,12 @@ export class ServerClient {
    */
   postCapture(capture: Capture): Promise<Result> {
     return this.request<Result>("POST", "/captures", JSON.stringify(capture), true);
+  }
+
+  /** Sends a reading of an activity page. The server recognises rows it
+   *  already holds, so sending one again adds nothing. */
+  postReading(reading: Reading): Promise<ReadingResult> {
+    return this.request<ReadingResult>("POST", "/transactions/readings", JSON.stringify(reading), true);
   }
 
   /** Reports add outcomes. Repeating a report of the same attempt is safe. */

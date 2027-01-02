@@ -18,6 +18,20 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
+## v2027.1.31
+
+- **Adding on Chase carries on after the first offer.** Pressing a tile's
+  add icon adds the offer and opens the offer's own page, where the
+  extension stopped. It now goes back to the hub after each one. An offer
+  the hub lists twice (carousel and full list) is no longer skipped.
+- **A start on reading transactions with the extension.** The server takes
+  a reading of a card's activity page (`POST /transactions/readings`):
+  posted transactions only, recognised by day and amount so that a page
+  read twice, or a page and a CSV export, add nothing twice. The Chase
+  reader's selectors are guesses until its live page has been outlined.
+- **Copy page details in the extension's popup**, on any issuer page, for
+  a page no reader matches yet.
+
 ## v2027.1.30
 
 - **Offers are added, not only captured.** Adding was off for every issuer
