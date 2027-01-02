@@ -18,7 +18,7 @@ To cut a release, rename the section below to the version the release commit
 will build (`scripts/version.sh` prints the current one; the commit that
 renames the heading is one more).
 
-## v2027.1.29
+## v2027.1.30
 
 - **Offers are added, not only captured.** Adding was off for every issuer
   until switched on, and every issuer's one-card rule was unknown, which
