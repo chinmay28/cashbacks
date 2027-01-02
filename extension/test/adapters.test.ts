@@ -557,4 +557,11 @@ describe("specMatches", () => {
     expect(specMatches(amex, new URL("https://global.americanexpress.com/offersx"))).toBe(false);
     expect(specMatches(amex, new URL("https://www.americanexpress.com/offers"))).toBe(false);
   });
+
+  it("takes every page of a host that serves only the offers", () => {
+    expect(specMatches(bofa, new URL("https://deals.merchant-rewards.com/?ff-upside=true"))).toBe(true);
+    expect(specMatches(bofa, new URL("http://deals.merchant-rewards.com/"))).toBe(false);
+    expect(specMatches(bofa, new URL("https://secure.bankofamerica.com/myaccounts/"))).toBe(false);
+    expect(findAdapter(new URL("https://deals.merchant-rewards.com/"), document)?.issuer).toBe("bofa");
+  });
 });

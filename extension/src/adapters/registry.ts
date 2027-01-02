@@ -15,7 +15,7 @@ export const adapters: readonly IssuerAdapter[] = [amex, chase, bofa, usbank, bi
 /** Every hostname the content script is injected on. manifest.json must list
  *  exactly these; a test checks that it does. */
 export const ISSUER_HOSTS: readonly string[] = [amexSpec, chaseSpec, bofaSpec, usbankSpec, biltSpec, paypalSpec, bananarepublicSpec]
-  .flatMap((s) => s.hosts);
+  .flatMap((s) => [...s.hosts, ...(s.offersHosts ?? [])]);
 
 /** The adapter whose offers page this is, or null. Only the URL is looked at. */
 export function findAdapter(url: URL, doc: Document, list: readonly IssuerAdapter[] = adapters): IssuerAdapter | null {
