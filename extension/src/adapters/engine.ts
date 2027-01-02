@@ -65,6 +65,10 @@ export interface IssuerSpec {
    *  may miss: the only masked four digits outside the offers are then the
    *  card. False for a page that lists several accounts in its menus. */
   cardAnywhere?: boolean;
+  /** True while it is not known that one reading shows every offer of the
+   *  card (a second view may hold the added ones). Every capture is then
+   *  sent as incomplete, so that the server marks nothing gone. */
+  partial?: boolean;
   /** Optional: text of a status element or button inside the card that means
    *  "already added", for pages with no better marker. */
   addedText?: RegExp;
@@ -493,7 +497,7 @@ export async function readWithSpec(
   }
   const label = fromPage?.label || hint?.label || "";
 
-  if (col.dropped > 0 || col.conflicts > 0) complete = false;
+  if (col.dropped > 0 || col.conflicts > 0 || spec.partial) complete = false;
 
   return {
     id: env.uuid(),

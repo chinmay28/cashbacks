@@ -1,41 +1,38 @@
 <!doctype html>
-<!-- SYNTHETIC FIXTURE. Invented markup and invented merchants; not a copy of any real issuer page. -->
-<html lang="en"><head><title>Offers</title></head>
+<!-- SYNTHETIC FIXTURE. Invented merchants. The structure follows an outline of the live offers page (January 2027); the row for an offer already on the card is a guess. -->
+<html lang="en"><head><title>American Express - Offers &amp; Benefits</title></head>
 <body>
-  <header>
-    <div data-testid="card-switcher"><span>Example Gold Card</span> <span>ending in 41007</span></div>
-  </header>
-  <nav role="tablist">
-    <button role="tab" data-testid="offers-tab-eligible" aria-selected="true">Available Offers</button>
-    <button role="tab" data-testid="offers-tab-enrolled" aria-selected="false">Added to Card</button>
-  </nav>
-  <section id="panel-eligible">
-    <div data-testid="offer-card" data-offer-id="A1B2C3">
-      <img src="" alt="Example Store logo" />
-      <h3 data-testid="offer-merchant">Example Store</h3>
-      <p data-testid="offer-title">Spend $75 or more, get $15 back</p>
-      <span data-testid="offer-expiry">Expires 01/31/2027</span>
-      <button data-testid="offer-add-button" aria-label="Add to Card">Add to Card</button>
+  <div data-testid="simple_switcher_wrapper"><div role="combobox" aria-expanded="false">
+    <div data-testid="simple_switcher_selected_option_display" aria-label="Example Cash Card® ending in 41007.">
+      <div data-testid="simple_switcher_display_label"><span data-testid="simple_switcher_display_name">Example Cash Card®</span>
+        <span data-testid="simple_switcher_display_number_val">•41007<span>•••</span></span></div>
+    </div></div></div>
+  <div data-testid="listViewContainer" class="row">
+    <div class="flex border">
+      <div><div><img alt="Example Hotels"></div></div>
+      <div>
+        <div class="flex flex-column">
+          <div data-testid="overflowTextContainer"><h3><span>Example Hotels</span></h3></div>
+          <div data-testid="overflowTextContainer" class="body color-text-regular"><span>Earn 10% back on purchases, up to a total of $125</span></div>
+          <p class="color-text-subtle body-small">Expires 1/18/27</p>
+          <div><button type="button" data-testid="merchantOfferTermsLink"><span>Terms apply</span></button></div>
+        </div>
+        <div>
+          <button type="button" data-testid="merchantOfferDetailsLink"><span>View Details</span></button>
+          <button type="button" data-testid="merchantOfferListAddButton" title="add to list card"><svg aria-hidden="true"></svg></button>
+        </div>
+      </div>
     </div>
-    <div data-testid="offer-card" data-offer-id="D4E5F6">
-      <h3 data-testid="offer-merchant">Sample Coffee Roasters</h3>
-      <p data-testid="offer-title">Earn 10% back, up to $20</p>
-      <span data-testid="offer-expiry">Exp. Feb 14, 2027</span>
-      <button data-testid="offer-add-button" aria-label="Add to Card">Add to Card</button>
+    <div class="flex border">
+      <div><div><img alt="Sample Deals"></div></div>
+      <div>
+        <div class="flex flex-column">
+          <div data-testid="overflowTextContainer"><h3><span>Sample Deals</span></h3></div>
+          <div data-testid="overflowTextContainer" class="body color-text-regular"><span>Spend $50 or more, earn $10 back</span></div>
+          <p class="color-status-text-critical body-small">Expires 1/15/27</p>
+        </div>
+        <div><button type="button" data-testid="merchantOfferDetailsLink"><span>View Details</span></button></div>
+      </div>
     </div>
-    <div data-testid="offer-card" data-offer-id="G7H8I9">
-      <h3 data-testid="offer-merchant">Placeholder Airlines</h3>
-      <p data-testid="offer-title">Earn 5,000 Membership Rewards points after spending $200</p>
-      <span data-testid="offer-expiry">Expires 03/01/2027</span>
-      <button data-testid="offer-add-button" aria-label="Add to Card">Add to Card</button>
-    </div>
-  </section>
-  <section id="panel-enrolled" hidden>
-    <div data-testid="offer-card" data-offer-id="J1K2L3">
-      <h3 data-testid="offer-merchant">Demo Hotels</h3>
-      <p data-testid="offer-title">+3 points per dollar, up to 10,000 points</p>
-      <span data-testid="offer-expiry">Expires 02/28/2027</span>
-      <span data-testid="offer-added">Added to Card</span>
-    </div>
-  </section>
+  </div>
 </body></html>

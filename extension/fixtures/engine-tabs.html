@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- SYNTHETIC FIXTURE. Invented markup and invented merchants; not a copy of any real issuer page. -->
+<html lang="en"><head><title>Offers</title></head>
+<body>
+  <header>
+    <div data-testid="card-switcher"><span>Example Gold Card</span> <span>ending in 41007</span></div>
+  </header>
+  <nav role="tablist">
+    <button role="tab" data-testid="offers-tab-eligible" aria-selected="true">Available Offers</button>
+    <button role="tab" data-testid="offers-tab-enrolled" aria-selected="false">Added to Card</button>
+  </nav>
+  <section id="panel-eligible">
+    <div data-testid="offer-card" data-offer-id="A1B2C3">
+      <img src="" alt="Example Store logo" />
+      <h3 data-testid="offer-merchant">Example Store</h3>
+      <p data-testid="offer-title">Spend $75 or more, get $15 back</p>
+      <span data-testid="offer-expiry">Expires 01/31/2027</span>
+      <button data-testid="offer-add-button" aria-label="Add to Card">Add to Card</button>
+    </div>
+    <div data-testid="offer-card" data-offer-id="D4E5F6">
+      <h3 data-testid="offer-merchant">Sample Coffee Roasters</h3>
+      <p data-testid="offer-title">Earn 10% back, up to $20</p>
+      <span data-testid="offer-expiry">Exp. Feb 14, 2027</span>
+      <button data-testid="offer-add-button" aria-label="Add to Card">Add to Card</button>
+    </div>
+    <div data-testid="offer-card" data-offer-id="G7H8I9">
+      <h3 data-testid="offer-merchant">Placeholder Airlines</h3>
+      <p data-testid="offer-title">Earn 5,000 Membership Rewards points after spending $200</p>
+      <span data-testid="offer-expiry">Expires 03/01/2027</span>
+      <button data-testid="offer-add-button" aria-label="Add to Card">Add to Card</button>
+    </div>
+  </section>
+  <section id="panel-enrolled" hidden>
+    <div data-testid="offer-card" data-offer-id="J1K2L3">
+      <h3 data-testid="offer-merchant">Demo Hotels</h3>
+      <p data-testid="offer-title">+3 points per dollar, up to 10,000 points</p>
+      <span data-testid="offer-expiry">Expires 02/28/2027</span>
+      <span data-testid="offer-added">Added to Card</span>
+    </div>
+  </section>
+</body></html>

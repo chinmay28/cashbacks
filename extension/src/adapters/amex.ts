@@ -1,39 +1,43 @@
 // American Express (Amex Offers) adapter.
 //
-// UNVERIFIED: the host, URL pattern and every selector below are best guesses
-// written without sight of the live page. They match the synthetic fixture in
-// fixtures/amex.html and nothing else is known to work. Tune them with the
-// real page open (see README.md, "Tuning an adapter"), then set
-// `verified: true` and raise `version`.
+// PARTLY CHECKED: the offer row, its merchant, headline, end date, add button
+// and the card switcher were taken from an outline of the live page
+// (January 2027). Not checked: where offers already on the card are shown,
+// what they look like, and adding. `verified` stays false until they are.
+//
+// What the live page showed:
+//   - the offers are the children of [data-testid="listViewContainer"];
+//   - a row that can be added holds merchantOfferListAddButton. A row with
+//     no such button is taken to be on the card already, which is a guess;
+//   - the card is named in the switcher's aria-label, "... ending in 12345".
+//
+// Until the view of added offers is known, every capture is sent as partial:
+// the server adds and updates offers and marks none gone.
 
 import { makeAdapter, type IssuerSpec } from "./engine";
 
 export const spec: IssuerSpec = {
   issuer: "amex",
-  version: 1,
+  version: 2,
   verified: false,
   hosts: ["global.americanexpress.com"],
   path: /^\/offers(?:[/?#]|$)/i,
   pointsProgram: "Membership Rewards",
+  partial: true,
   selectors: {
-    offerCard: ['[data-testid="offer-card"]', "[data-offer-id]", '[class*="offer-card"]', '[class*="offerCard"]'],
-    merchant: ['[data-testid="offer-merchant"]', ".offer-merchant", '[class*="merchant"]', "img[alt]@alt"],
-    title: ['[data-testid="offer-title"]', ".offer-title", '[class*="offer-info"]', "h3", "p"],
-    terms: ['[data-testid="offer-terms"]', ".offer-terms"],
-    category: ['[data-testid="offer-category"]', ".offer-category"],
-    expiry: ['[data-testid="offer-expiry"]', ".offer-expiry", '[class*="expir"]'],
-    issuerRef: ["@data-offer-id", "@data-locator-id"],
-    addedMarker: ['[data-testid="offer-added"]', '[data-enrolled="true"]', '[class*="enrolled"]'],
-    addButton: ['button[data-testid="offer-add-button"]', 'button[aria-label^="Add to Card" i]', 'button[title^="Add to Card" i]'],
-    cardLabel: ['[data-testid="card-switcher"]', '[class*="account-switcher"]', '[class*="card-name"]'],
-    loadMore: ['button[data-testid="offers-load-more"]', 'button[class*="load-more"]'],
+    offerCard: ['[data-testid="listViewContainer"] > div'],
+    merchant: ["h3", "img[alt]@alt"],
+    title: ['[data-testid="overflowTextContainer"].body', '[data-testid="overflowTextContainer"]:not(:first-child)'],
+    expiry: ["p.body-small"],
+    issuerRef: ["@data-offer-id"],
+    addedMarker: [
+      '[data-testid="merchantOfferListRemoveButton"]',
+      '[data-testid="listViewContainer"] > div:not(:has([data-testid="merchantOfferListAddButton"]))',
+    ],
+    addButton: ['button[data-testid="merchantOfferListAddButton"]'],
+    cardLabel: ['[data-testid="simple_switcher_selected_option_display"]@aria-label', '[data-testid="simple_switcher_display_label"]'],
   },
-  // Amex shows offers still to add and offers already on the card on two tabs.
-  lists: {
-    mode: "tabs",
-    available: ['[data-testid="offers-tab-eligible"]', '[role="tab"][href*="eligible"]', 'a[href$="/offers/eligible"]'],
-    added: ['[data-testid="offers-tab-enrolled"]', '[role="tab"][href*="enrolled"]', 'a[href$="/offers/enrolled"]'],
-  },
+  lists: { mode: "single" },
 };
 
 export default makeAdapter(spec);

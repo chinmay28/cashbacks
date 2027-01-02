@@ -39,7 +39,8 @@ export function identify(raw: string): CardIdentity | null {
       .replace(/\b(?:card\s+)?ending\s+(?:in|with)\b/gi, " ")
       .replace(/\(\s*\)/g, " ")
       .replace(/\s+/g, " ")
-      .replace(/^[\s,:;|-]+|[\s,:;|-]+$/g, "");
+      .replace(/^[\s,:;|-]+|[\s,:;|-]+$/g, "")
+      .replace(/\s+\.$/, ""); // the full stop that followed the digits
     return { last4: digits.slice(-4), label: label.slice(0, 80) };
   }
   return null;
