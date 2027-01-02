@@ -82,11 +82,18 @@ class MainActivity : Activity() {
         noticeRetry.setOnClickListener { retry() }
         findViewById<Button>(R.id.notice_settings).setOnClickListener { openSetup() }
 
-        // Content stops at the system bars and the keyboard.
+        // Content stops at the system bars and the keyboard, and this view is
+        // the only one that makes room for them. The insets are consumed
+        // here: passed on, the web view would report them to the page as
+        // safe-area insets and the page would leave the same room again, an
+        // empty band above the header and below the tabs.
         findViewById<View>(R.id.main_root).setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                val bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime(),
+                )
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                WindowInsets.CONSUMED
             } else {
                 @Suppress("DEPRECATION")
                 view.setPadding(
@@ -95,8 +102,9 @@ class MainActivity : Activity() {
                     insets.systemWindowInsetRight,
                     insets.systemWindowInsetBottom,
                 )
+                @Suppress("DEPRECATION")
+                insets.consumeSystemWindowInsets()
             }
-            insets
         }
 
         web = findViewById(R.id.web)
